@@ -113,6 +113,17 @@ textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px
 ol.help{padding-left:20px;margin:6px 0}
 ol.help li{margin:4px 0}
 
+/* Keypad */
+#kp{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#d9d8d8;padding:6px 6px calc(6px + var(--safe-b));box-shadow:0 -4px 14px rgba(0,0,0,.2)}
+.kp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:520px;margin:0 auto}
+.kp-grid button{height:50px;border:0;border-radius:8px;background:#fff;font-size:22px;font-weight:700;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.kp-grid button.op{background:#b9b8b8;font-size:17px}
+.kp-grid button.go{grid-column:span 2;background:var(--ink);color:#fff;font-size:18px}
+.kp-grid button:active{filter:brightness(.85)}
+body.kp-open main{padding-bottom:300px}
+body.kp-open #toast{bottom:240px}
+input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
+
 /* Toast */
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + var(--safe-b));z-index:40;margin:0 auto;max-width:480px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
 #toast.show{transform:none;opacity:1;pointer-events:auto}
@@ -134,7 +145,7 @@ ol.help li{margin:4px 0}
   <section id="v-album">
     <div class="card">
       <div class="quick">
-        <input id="qin" inputmode="numeric" autocomplete="off" placeholder="Ex: 12 45 230-235" aria-label="Números dos cromos">
+        <input id="qin" class="kpi" inputmode="none" autocomplete="off" placeholder="Ex: 12, 45, 230-235" aria-label="Números dos cromos">
         <button class="btn" id="qadd">Tenho</button>
       </div>
       <div class="row" style="margin-top:10px;justify-content:space-between">
@@ -161,9 +172,9 @@ ol.help li{margin:4px 0}
         <label class="f" for="resWho">Com quem (e quando)</label>
         <input id="resWho" class="txt" placeholder="Ex: Tomás, sábado no pavilhão" maxlength="40">
         <label class="f" for="resGive">Eu dou (números)</label>
-        <input id="resGive" class="txt" inputmode="numeric" placeholder="Ex: 12 45">
+        <input id="resGive" class="txt kpi" inputmode="none" autocomplete="off" placeholder="Ex: 12, 45">
         <label class="f" for="resGet">Eu recebo (números)</label>
-        <input id="resGet" class="txt" inputmode="numeric" placeholder="Ex: 230 231">
+        <input id="resGet" class="txt kpi" inputmode="none" autocomplete="off" placeholder="Ex: 230, 231">
         <div class="row" style="margin-top:10px"><button class="btn" id="resSave">Guardar</button><button class="btn ghost" id="resCancelForm">Cancelar</button></div>
       </div>
       <div id="resList"></div>
@@ -259,6 +270,14 @@ ol.help li{margin:4px 0}
   <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais</button>
 </nav>
 
+<div id="kp" class="hidden" role="group" aria-label="Teclado de números">
+  <div class="kp-grid">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="," class="op">,</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="-" class="op" aria-label="até">até</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="del" class="op" aria-label="Apagar">⌫</button>
+    <button data-k="close" class="op">Fechar</button><button data-k="0">0</button><button data-k="ok" class="go" id="kpOk">Tenho</button>
+  </div>
+</div>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Anular</button></div>
 
 <script src="vendor/qrcode.js"></script>
@@ -397,6 +416,43 @@ function quickAdd() {
 }
 $("qadd").onclick = quickAdd;
 $("qin").addEventListener("keydown", e => { if (e.key === "Enter") quickAdd(); });
+
+/* Teclado próprio: o teclado numérico do telemóvel não tem espaço nem vírgula. */
+let kpTarget = null;
+function kpOpen(el) {
+  if (kpTarget) kpTarget.classList.remove("kp-target");
+  kpTarget = el; el.classList.add("kp-target");
+  $("kpOk").textContent = el.id === "qin" ? "Tenho" : "OK";
+  $("kp").classList.remove("hidden"); document.body.classList.add("kp-open");
+  setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+}
+function kpClose() {
+  $("kp").classList.add("hidden"); document.body.classList.remove("kp-open");
+  if (kpTarget) { kpTarget.classList.remove("kp-target"); kpTarget.blur(); } kpTarget = null;
+}
+document.querySelectorAll("input.kpi").forEach(el => {
+  el.addEventListener("focus", () => kpOpen(el));
+  el.addEventListener("click", () => kpOpen(el));
+});
+$("kp").addEventListener("mousedown", e => e.preventDefault()); // keep focus in the field
+document.addEventListener("click", e => { if (kpTarget && !e.target.closest("#kp") && !e.target.closest("input.kpi") && !e.target.closest("#qadd")) kpClose(); });
+$("kp").addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]"); if (!b || !kpTarget) return;
+  const k = b.dataset.k, el = kpTarget; let v = el.value;
+  if (k === "close") { kpClose(); return; }
+  if (k === "ok") {
+    if (el.id === "qin") { quickAdd(); return; }
+    const order = ["resWho", "resGive", "resGet"], next = $(order[order.indexOf(el.id) + 1]);
+    if (next && next.classList.contains("kpi")) kpOpen(next); else kpClose();
+    return;
+  }
+  if (k === "del") v = v.replace(/(, |-|.)$/, "");
+  else if (k === ",") { if (v && !/(, |-)$/.test(v)) v += ", "; }
+  else if (k === "-") { if (/\d$/.test(v) && !/-\d+$/.test(v)) v += "-"; }
+  else v += k;
+  el.value = v;
+  if (navigator.vibrate) navigator.vibrate(5);
+});
 $("mode").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   ui.mode = b.dataset.m; [...$("mode").children].forEach(x => x.classList.toggle("on", x === b));
@@ -432,7 +488,7 @@ $("resList").addEventListener("click", e => {
   save(); renderAll(); toast(d ? `Troca com ${r.who} registada na caderneta` : "Troca cancelada", true);
 });
 $("resNewBtn").onclick = () => { $("resForm").classList.remove("hidden"); $("resNewBtn").classList.add("hidden"); $("resWho").focus(); };
-const closeResForm = () => { $("resForm").classList.add("hidden"); $("resNewBtn").classList.remove("hidden"); ["resWho", "resGive", "resGet"].forEach(i => $(i).value = ""); };
+const closeResForm = () => { kpClose(); $("resForm").classList.add("hidden"); $("resNewBtn").classList.remove("hidden"); ["resWho", "resGive", "resGet"].forEach(i => $(i).value = ""); };
 $("resCancelForm").onclick = closeResForm;
 $("resSave").onclick = () => {
   const give = [], get = [], bad = [];
@@ -786,6 +842,7 @@ startPolling(); famStatus(); syncNow();
 
 /* ---------- Navigation ---------- */
 function go(v) {
+  kpClose();
   if (v !== "trade") stopScan();
   ui.view = v;
   ["album", "dups", "trade", "more"].forEach(x => $("v-" + x).classList.toggle("hidden", x !== v));
