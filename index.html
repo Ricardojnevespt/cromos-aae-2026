@@ -246,8 +246,8 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
     <div class="card" id="famCard">
       <h2>Caderneta da família</h2>
       <div id="famOff">
-        <p class="muted" style="margin-top:0">Usa a mesma caderneta em 2 ou 3 telemóveis (pais e filhos). O que um marca aparece logo nos outros.</p>
-        <button class="btn block" id="famCreate">Ativar neste telemóvel</button>
+        <p class="muted" style="margin-top:0">Usa a mesma caderneta em 2 ou 3 telemóveis (pais e filhos). O que um marca aparece logo nos outros. Liga-se sozinha quando marcares o primeiro cromo.</p>
+        <button class="btn block" id="famCreate">Ativar já</button>
         <p class="muted" style="margin-bottom:0">Já ativaste noutro telemóvel? Aqui, toca em <b>Trocar › Ler código</b> e aponta para o QR da família que aparece no outro telemóvel.</p>
       </div>
       <div id="famOn" class="hidden">
@@ -273,8 +273,23 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
       </ol>
       <p class="muted">A caderneta fica guardada neste telemóvel e funciona sem internet. Para trocar, usa sempre o botão “Ler código” dentro da app.</p>
     </div>
+    <div class="card" id="recCard">
+      <h2>Recuperar a caderneta</h2>
+      <div id="recOn" class="hidden">
+        <p class="muted" style="margin-top:0">A tua caderneta tem cópia na nuvem. Guarda este <b>código de recuperação</b> (por exemplo, envia-o para ti no WhatsApp). Com ele recuperas tudo noutro telemóvel ou se apagares a app.</p>
+        <div id="recCode" style="font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:15px;word-break:break-all;background:var(--bg);border-radius:8px;padding:10px;text-align:center"></div>
+        <div class="row" style="margin-top:8px"><button class="btn small" id="recShare">Enviar para mim</button><button class="btn ghost small" id="recCopy">Copiar</button></div>
+        <p class="muted" style="margin-bottom:0">Atenção: quem tiver este código vê e altera a tua caderneta. É o mesmo do QR da família.</p>
+      </div>
+      <p class="muted" id="recOff" style="margin-top:0">A cópia na nuvem liga-se sozinha quando marcares o primeiro cromo (precisa de internet).</p>
+      <label class="f" for="recIn">Tenho um código de recuperação</label>
+      <div class="quick"><input id="recIn" class="txt" placeholder="Cola aqui o código ou o link" autocomplete="off"><button class="btn" id="recGo">Recuperar</button></div>
+      <h2 style="margin-top:16px">Versões anteriores</h2>
+      <p class="muted" style="margin-top:0">A app guarda uma versão por dia e antes de apagar ou substituir a caderneta. Toca em Repor para voltar atrás.</p>
+      <div id="histList"></div>
+    </div>
     <div class="card">
-      <h2>Cópia de segurança</h2>
+      <h2>Cópia de segurança sem internet</h2>
       <p class="muted" style="margin-top:0">Para mudar de telemóvel: copia o código, e no telemóvel novo cola-o e toca em Restaurar.</p>
       <textarea id="bk" aria-label="Código de cópia de segurança"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn small" id="bkCopy">Copiar código</button><button class="btn ghost small" id="bkRestore">Restaurar</button></div>
@@ -328,7 +343,8 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
       <div class="art mini"><span class="ph">👨</span><span class="ph">👩</span><span class="ph">🧒</span></div>
       <h2>A caderneta da família</h2>
       <p>Pais e filhos com <b>a mesma caderneta</b> em vários telemóveis.</p>
-      <p>Num telemóvel vai a <b>Mais › Ativar</b>. Nos outros, lê o QR da família em <b>Trocar › Ler código</b>.</p>
+      <p>Num telemóvel abre <b>Mais</b> e mostra o QR da família. Nos outros, lê-o em <b>Trocar › Ler código</b>.</p>
+      <p>O mesmo código serve para <b>recuperar a caderneta</b> se mudares de telemóvel.</p>
     </section>
     <section class="slide">
       <div class="art mini" style="font-size:34px">📲</div>
@@ -383,6 +399,7 @@ const availDup = n => Math.max(0, S.c[n] - 1 - resGiveN(n));
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   if (typeof famTrack === "function") famTrack();
+  if (typeof autoCloud === "function" && !SY.fid) setTimeout(autoCloud, 1500);
 }
 
 const has = n => S.c[n] >= 1;
@@ -757,13 +774,47 @@ $("bkRestore").onclick = () => {
     if (!/^AAEB[12]\./.test(v)) throw 0;
     const raw = atob(v.slice(6)), o = JSON.parse(v[4] === "2" ? decodeURIComponent(escape(raw)) : raw);
     if (!Array.isArray(o.c) || o.c.length !== N + 1) throw 0;
+    histSnap("antes de restaurar", true);
     snapshot(); S.c = o.c.map(x => Math.max(0, Math.min(99, x | 0))); S.name = (o.name || "").slice(0, 24); S.r = Array.isArray(o.r) ? o.r : [];
     save(); renderAll(); toast("Caderneta restaurada", true);
   } catch (e) { toast("Código inválido"); }
 };
 $("reset").onclick = () => {
+  if (!confirm("Apagar todos os cromos desta caderneta? Fica guardada uma versão em Mais › Versões anteriores.")) return;
+  histSnap("antes de apagar", true);
   snapshot(); S.c = new Array(N + 1).fill(0); S.r = []; save(); renderAll(); toast("Caderneta apagada", true);
 };
+
+/* ---------- Versões anteriores ---------- */
+const HIST_KEY = "aae-cromos-hist";
+let H = []; try { H = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); if (!Array.isArray(H)) H = []; } catch (e) { H = []; }
+let lastHist = JSON.stringify(H);
+const encC = c => c.slice(1).map(x => Math.min(35, x | 0).toString(36)).join("");
+const decC = str => { const c = new Array(N + 1).fill(0); for (let i = 0; i < N; i++) c[i + 1] = parseInt(str[i] || "0", 36) || 0; return c; };
+const haveOf = str => [...str].filter(ch => ch !== "0").length;
+function saveHist() { try { localStorage.setItem(HIST_KEY, JSON.stringify(H)); } catch (e) {} }
+function histSnap(why, force) {
+  if (counts().have === 0) return;
+  const c = encC(S.c);
+  if (!force && H[0] && H[0].c === c) return;
+  H.unshift({ t: Date.now(), why, c, r: S.r });
+  H = H.slice(0, 12); saveHist();
+  if (typeof famTrack === "function") famTrack();
+  if (ui.view === "more") renderHist();
+}
+function histDaily() { if (!H[0] || Date.now() - H[0].t > 20 * 3600e3) histSnap("cópia diária"); }
+function renderHist() {
+  const fmt = t => new Date(t).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  $("histList").innerHTML = H.length ? H.map((h, i) => `<div class="dl"><span class="g" style="color:var(--ink)"><b>${fmt(h.t)}</b><br><span class="muted">${haveOf(h.c)} cromos · ${esc(h.why)}</span></span><button class="btn ghost small" data-h="${i}">Repor</button></div>`).join("")
+    : `<p class="muted">Ainda não há versões guardadas.</p>`;
+}
+$("histList").addEventListener("click", e => {
+  const b = e.target.closest("[data-h]"); if (!b) return;
+  const h = H[+b.dataset.h]; if (!h) return;
+  if (!confirm(`Repor a caderneta como estava a ${new Date(h.t).toLocaleString("pt-PT")} (${haveOf(h.c)} cromos)?`)) return;
+  histSnap("antes de repor", true);
+  snapshot(); S.c = decC(h.c); S.r = Array.isArray(h.r) ? h.r : []; save(); renderAll(); toast("Caderneta reposta ✓", true);
+});
 
 /* ---------- Caderneta da família (Firestore REST) ---------- */
 const FB = window.AAE_FIREBASE || {};
@@ -788,12 +839,13 @@ function famTrack() {
   for (let n = 1; n <= N; n++) if (S.c[n] !== lastC[n]) { SY.dirty[n] = 1; ch = true; }
   if (S.name !== lastName) { SY.dirty.name = 1; ch = true; }
   const rs = JSON.stringify(S.r); if (rs !== lastRes) { SY.dirty.res = 1; ch = true; }
+  const hs = JSON.stringify(H); if (hs !== lastHist) { SY.dirty.hist = 1; ch = true; lastHist = hs; }
   lastC = S.c.slice(); lastName = S.name; lastRes = rs;
   if (ch && syncOn()) { saveSync(); schedulePush(); }
 }
 function fieldsFor(keys) {
   const f = {};
-  keys.forEach(k => { if (k === "name") f.name = { stringValue: S.name || "" }; else if (k === "res") f.res = { stringValue: JSON.stringify(S.r) }; else f["n" + k] = { integerValue: String(S.c[k] | 0) }; });
+  keys.forEach(k => { if (k === "name") f.name = { stringValue: S.name || "" }; else if (k === "res") f.res = { stringValue: JSON.stringify(S.r) }; else if (k === "hist") f.hist = { stringValue: JSON.stringify(H) }; else f["n" + k] = { integerValue: String(S.c[k] | 0) }; });
   return f;
 }
 async function fbFetch(url, opt) {
@@ -802,7 +854,7 @@ async function fbFetch(url, opt) {
   return r.json();
 }
 async function pushAll(fid) {
-  const keys = ["name", "res"]; for (let n = 1; n <= N; n++) keys.push(n);
+  const keys = ["name", "res", "hist"]; for (let n = 1; n <= N; n++) keys.push(n);
   const f = fieldsFor(keys); f.moved = { booleanValue: false };
   await fbFetch(docUrl(fid), { method: "PATCH", body: JSON.stringify({ fields: f }) });
 }
@@ -814,8 +866,8 @@ async function syncNow() {
   busy = true;
   try {
     // 1) send local changes
-    const isTxt = k => k === "name" || k === "res";
-    const val = k => k === "name" ? S.name : k === "res" ? JSON.stringify(S.r) : S.c[k];
+    const isTxt = k => k === "name" || k === "res" || k === "hist";
+    const val = k => k === "name" ? S.name : k === "res" ? JSON.stringify(S.r) : k === "hist" ? JSON.stringify(H) : S.c[k];
     const keys = Object.keys(SY.dirty).map(k => isTxt(k) ? k : +k);
     if (keys.length) {
       const sent = keys.map(val);
@@ -828,6 +880,9 @@ async function syncNow() {
     const f = doc.fields || {};
     if (f.moved && f.moved.booleanValue) { famLost("O código desta família foi mudado noutro telemóvel. Pede o QR novo para voltares a entrar."); return; }
     let changed = false;
+    if (!SY.dirty.hist && f.hist) { try { const h = JSON.parse(f.hist.stringValue); if (Array.isArray(h) && f.hist.stringValue !== JSON.stringify(H)) { H = h; lastHist = f.hist.stringValue; saveHist(); } } catch (e) {} }
+    let remoteHave = 0; for (let n = 1; n <= N; n++) if (f["n" + n] && +f["n" + n].integerValue > 0) remoteHave++;
+    if (counts().have - remoteHave >= 10) histSnap("antes de sincronizar", true);
     for (let n = 1; n <= N; n++) {
       if (SY.dirty[n]) continue;
       const v = f["n" + n] ? (+f["n" + n].integerValue || 0) : 0;
@@ -852,6 +907,10 @@ function famStatus(msg, err) {
   if ($("famStatus")) $("famStatus").textContent = msg || (SY.last ? "Sincronizada com a família ✓" : "A ligar…");
 }
 function famRender() {
+  $("recOn").classList.toggle("hidden", !syncOn());
+  $("recOff").classList.toggle("hidden", syncOn() || !fbReady());
+  if (syncOn()) $("recCode").textContent = SY.fid;
+  renderHist();
   $("famNoCfg").classList.toggle("hidden", fbReady());
   $("famOff").classList.toggle("hidden", !fbReady() || !!SY.fid);
   $("famOn").classList.toggle("hidden", !syncOn());
@@ -869,21 +928,25 @@ async function famCreate() {
 }
 async function famJoin(fid) {
   if (!fbReady()) { toast("A sincronização ainda não está configurada."); return; }
-  if (fid === SY.fid) { toast("Este telemóvel já está nesta família."); return; }
+  if (fid === SY.fid) { toast("Este telemóvel já está ligado a esta caderneta."); return; }
   let doc;
-  try { doc = await fbFetch(docUrl(fid)); } catch (e) { toast(e.status === 404 ? "Código da família inválido ou já mudado." : "Sem ligação. Tenta outra vez."); return; }
+  try { doc = await fbFetch(docUrl(fid)); } catch (e) { toast(e.status === 404 ? "Código inválido ou já mudado." : "Sem ligação. Tenta outra vez."); return; }
   const f = doc.fields || {};
   if (f.moved && f.moved.booleanValue) { toast("Este código já foi mudado. Pede o QR novo."); return; }
   const mine = counts().have;
-  if (mine > 0 && !confirm("Este telemóvel vai passar a mostrar a caderneta da família. Os cromos marcados aqui serão substituídos. Continuar?")) return;
+  if (mine > 0 && !confirm("Este telemóvel vai passar a mostrar a caderneta deste código. Os cromos marcados aqui serão substituídos (fica uma versão guardada). Continuar?")) return;
+  histSnap("antes de entrar noutra caderneta", true);
+  const keepH = H.slice();
   snapshot();
   for (let n = 1; n <= N; n++) S.c[n] = f["n" + n] ? (+f["n" + n].integerValue || 0) : 0;
+  try { const h = f.hist ? JSON.parse(f.hist.stringValue) : []; H = (Array.isArray(h) ? h : []).concat(keepH).sort((a, b) => b.t - a.t).slice(0, 12); } catch (e) { H = keepH; }
+  saveHist(); lastHist = "";
   if (f.name) S.name = f.name.stringValue || "";
   S.r = []; try { if (f.res) { const r = JSON.parse(f.res.stringValue); if (Array.isArray(r)) S.r = r; } } catch (e) {}
   lastC = S.c.slice(); lastName = S.name; lastRes = JSON.stringify(S.r);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
-  SY.fid = fid; SY.dirty = {}; SY.last = Date.now(); saveSync();
-  renderAll(); famRender(); toast("Entraste na caderneta da família ✓");
+  SY.fid = fid; SY.dirty = { hist: 1 }; SY.last = Date.now(); saveSync(); schedulePush();
+  renderAll(); famRender(); toast("Caderneta ligada ✓");
 }
 async function famRotate() {
   if (!confirm("Mudar o código desliga todos os outros telemóveis desta família. Depois tens de os voltar a juntar com o QR novo. Continuar?")) return;
@@ -896,8 +959,8 @@ async function famRotate() {
   } catch (e) { toast("Não foi possível mudar o código. Verifica a internet."); }
 }
 function famLeave() {
-  if (!confirm("Este telemóvel deixa de sincronizar. Os cromos ficam guardados aqui. Continuar?")) return;
-  SY.fid = ""; SY.dirty = {}; saveSync(); famRender(); famStatus(); toast("Saíste da caderneta da família");
+  if (!confirm("Este telemóvel deixa de sincronizar com a família. Os cromos ficam aqui e passam a ter um código de recuperação novo, só deste telemóvel. Continuar?")) return;
+  SY.fid = ""; SY.dirty = {}; saveSync(); famRender(); famStatus(); toast("Saíste da caderneta da família"); autoCloud();
 }
 $("famCreate").onclick = famCreate;
 $("famRotate").onclick = famRotate;
@@ -908,7 +971,26 @@ function startPolling() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); });
 window.addEventListener("online", syncNow);
-startPolling(); famStatus(); syncNow();
+/* Cópia na nuvem automática: cada caderneta com cromos fica com um código de recuperação. */
+let autoBusy = false;
+async function autoCloud() {
+  if (!fbReady() || SY.fid || autoBusy || !navigator.onLine || counts().have === 0) return;
+  autoBusy = true;
+  const fid = newFid();
+  try { await pushAll(fid); SY.fid = fid; SY.dirty = { hist: 1 }; SY.last = Date.now(); saveSync(); famRender(); famStatus(); schedulePush(); } catch (e) {}
+  autoBusy = false;
+}
+const recText = () => `Código de recuperação da minha caderneta de cromos AAE${S.name ? " (" + S.name + ")" : ""}. Não partilhes com quem não é da família.\n${SY.fid}\n${famLink()}`;
+$("recShare").onclick = () => share(recText());
+$("recCopy").onclick = () => copy(recText(), "Código copiado. Guarda-o num sítio seguro.");
+$("recGo").onclick = () => {
+  const v = $("recIn").value.trim();
+  const fid = famFromText(v) || (/^[A-Za-z0-9_-]{24,64}$/.test(v) ? v : null);
+  if (!fid) { toast("Código inválido. Cola o código ou o link completo."); return; }
+  $("recIn").value = ""; famJoin(fid);
+};
+setInterval(() => { histDaily(); autoCloud(); }, 60000);
+startPolling(); famStatus(); histDaily(); autoCloud().then(syncNow);
 
 /* ---------- Navigation ---------- */
 function go(v) {
