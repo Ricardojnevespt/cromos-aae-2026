@@ -133,6 +133,18 @@ ol.help li{margin:4px 0}
 .dots{display:flex;gap:7px}
 .dots i{width:8px;height:8px;border-radius:99px;background:#5b5758}
 .dots i.on{background:#fff;width:22px}
+#startSlide{justify-content:flex-start;overflow-y:auto;padding-top:4px}
+#startSlide>div{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center}
+.choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-radius:16px;padding:16px;margin:8px 0;font-size:16px}
+.choice .ci{flex:0 0 46px;height:46px;border-radius:12px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
+.choice small{display:block;color:var(--mid);font-size:14px;margin-top:3px;line-height:1.3}
+.ibtn{background:#fff;color:var(--ink);border:0;border-radius:12px;padding:14px 22px;font-weight:800;font-size:16px;width:100%;margin-top:10px}
+.ilink{background:none;border:0;color:#e6e5e5;font-weight:700;font-size:15px;padding:10px;margin-top:4px;text-decoration:underline;text-underline-offset:3px}
+.joinart{width:min(300px,84vw);padding:10px 8px}
+.joinart svg{width:100%;height:auto;display:block}
+ol.steps{text-align:left;color:#e6e5e5;font-size:16px;line-height:1.4;margin:12px 0 2px;padding-left:22px}
+ol.steps li{margin:6px 0}
+ol.steps b{color:#fff}
 #introNext{background:#fff;color:var(--ink);border:0;border-radius:12px;padding:13px 22px;font-weight:800;font-size:16px;min-width:130px}
 
 /* Keypad */
@@ -353,12 +365,50 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
       <p><b>Android:</b> no Chrome, menu ⋮ e “Instalar app”.</p>
       <p>Funciona mesmo sem internet. Podes rever esta ajuda em <b>Mais › Como funciona</b>.</p>
     </section>
-    <section class="slide">
-      <img src="logo.svg" alt="" style="width:90px">
-      <h2>De quem é esta caderneta?</h2>
-      <p>Escreve o nome do atleta e o escalão, para seres mais fácil de identificar nas trocas.</p>
-      <input id="introName" class="txt" maxlength="24" placeholder="Ex: Maria Silva (Infantis)" autocomplete="off" style="max-width:340px;margin:12px 0 6px;color:var(--ink);text-align:center">
-      <p style="font-size:13px;color:var(--soft)">O administrador da app consegue ver o nome e os cromos, para ajudar a recuperar a caderneta se for preciso. Não é pedido mais nenhum dado.</p>
+    <section class="slide" id="startSlide">
+      <img src="logo.svg" alt="" id="stLogo" style="width:72px;margin-top:8px">
+      <div id="stChoose">
+        <h2>Como queres começar?</h2>
+        <button class="choice" id="stNew"><span class="ci">＋</span><span><b>Criar uma caderneta nova</b><small>É o primeiro telemóvel com esta caderneta.</small></span></button>
+        <button class="choice" id="stJoin"><span class="ci">⇄</span><span><b>Juntar a uma caderneta que já existe</b><small>Já há outro telemóvel da família com a caderneta deste atleta.</small></span></button>
+      </div>
+      <div id="stNewP" class="hidden">
+        <h2>De quem é esta caderneta?</h2>
+        <p>Escreve o nome do atleta e o escalão, para seres mais fácil de identificar nas trocas.</p>
+        <input id="introName" class="txt" maxlength="24" placeholder="Ex: Maria Silva (Infantis)" autocomplete="off" style="max-width:340px;margin:12px 0 6px;color:var(--ink);text-align:center">
+        <p style="font-size:13px;color:var(--soft)">O administrador da app consegue ver o nome e os cromos, para ajudar a recuperar a caderneta se for preciso. Não é pedido mais nenhum dado.</p>
+        <button class="ibtn" id="stCreate">Começar</button>
+        <button class="ilink" id="stToJoin">Afinal já existe noutro telemóvel: juntar</button>
+        <button class="ilink" id="stBack1">‹ Voltar</button>
+      </div>
+      <div id="stJoinP" class="hidden">
+        <h2>Juntar a uma caderneta</h2>
+        <div class="art joinart" aria-hidden="true">
+          <svg viewBox="0 0 300 170" fill="none" stroke="#231F20" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="14" y="10" width="92" height="150" rx="14"/><line x1="48" y1="20" x2="72" y2="20"/>
+            <g fill="#231F20" stroke="none">
+              <rect x="30" y="42" width="22" height="22"/><rect x="68" y="42" width="22" height="22"/><rect x="30" y="80" width="22" height="22"/>
+              <rect x="68" y="80" width="8" height="8"/><rect x="82" y="80" width="8" height="8"/><rect x="75" y="88" width="8" height="8"/><rect x="68" y="96" width="8" height="8"/><rect x="82" y="96" width="8" height="8"/>
+            </g>
+            <g fill="#fff" stroke="none"><rect x="35" y="47" width="12" height="12"/><rect x="73" y="47" width="12" height="12"/><rect x="35" y="85" width="12" height="12"/></g>
+            <g fill="#231F20" stroke="none"><rect x="39" y="51" width="4" height="4"/><rect x="77" y="51" width="4" height="4"/><rect x="39" y="89" width="4" height="4"/></g>
+            <text x="60" y="140" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#231F20" stroke="none">Outro</text>
+            <path d="M122 85h46" stroke-dasharray="2 9"/><path d="M160 76l10 9-10 9"/>
+            <rect x="194" y="10" width="92" height="150" rx="14"/><line x1="228" y1="20" x2="252" y2="20"/>
+            <path d="M212 50v-12h12M268 50v-12h-12M212 104v12h12M268 104v12h-12"/>
+            <circle cx="240" cy="77" r="11"/><path d="M226 70h4l3-5h14l3 5h4v20h-28z" stroke-width="3"/>
+            <text x="240" y="140" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#231F20" stroke="none">Este</text>
+          </svg>
+        </div>
+        <ol class="steps">
+          <li>No <b>outro telemóvel</b>, abre a app e vai a <b>Mais › Caderneta da família</b>. Aparece lá o QR.</li>
+          <li>Neste telemóvel, toca em <b>Ler QR code</b> e aponta a câmara para esse QR.</li>
+          <li>Pronto. Os dois ficam com <b>a mesma caderneta</b>, sempre sincronizada.</li>
+        </ol>
+        <button class="ibtn" id="stScan">📷 Ler QR code</button>
+        <button class="ilink" id="stToNew">Afinal quero criar uma caderneta nova</button>
+        <button class="ilink" id="stBack2">‹ Voltar</button>
+      </div>
     </section>
   </div>
   <div class="intro-foot"><div class="dots" id="dots"></div><button id="introNext">Seguinte</button></div>
@@ -736,7 +786,7 @@ async function startScan() {
     return;
   }
   const v = $("vid"); v.srcObject = stream; await v.play().catch(() => {});
-  $("camMsg").textContent = "Aponta para o código da outra pessoa.";
+  $("camMsg").textContent = joinFromIntro ? "Aponta para o QR da família no outro telemóvel." : "Aponta para o código da outra pessoa.";
   if ("BarcodeDetector" in window) { try { detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) { detector = null; } }
   scanning = true; loop();
 }
@@ -757,7 +807,7 @@ async function loop() {
     } catch (e) {}
     if (text) {
       const fam = famFromText(text);
-      if (fam) { stopScan(); if (navigator.vibrate) navigator.vibrate(60); go("more"); famJoin(fam); return; }
+      if (fam) { stopScan(); if (navigator.vibrate) navigator.vibrate(60); const fi = joinFromIntro; joinFromIntro = false; if (fi) { famJoin(fam).then(ok => { if (ok) go("album"); else introShow(true, "stJoinP"); }); } else { go("more"); famJoin(fam); } return; }
       const o = decodePayload(text);
       if (o) { stopScan(); if (navigator.vibrate) navigator.vibrate(60); showResult(o); return; }
       $("camMsg").textContent = "Este código não é da app de cromos AAE.";
@@ -771,7 +821,7 @@ function stopScan() {
   $("scanner").classList.add("hidden");
 }
 $("scanBtn").onclick = startScan;
-$("scanStop").onclick = () => { stopScan(); $("tradeHome").classList.remove("hidden"); };
+$("scanStop").onclick = () => { stopScan(); $("tradeHome").classList.remove("hidden"); if (joinFromIntro) { joinFromIntro = false; if (!S.name && !syncOn()) { go("album"); introShow(true, "stJoinP"); } } };
 
 /* ---------- More ---------- */
 function backupCode() { return "AAEB2." + btoa(unescape(encodeURIComponent(JSON.stringify({ c: S.c, name: S.name, r: S.r })))); }
@@ -966,6 +1016,7 @@ async function famJoin(fid) {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   SY.fid = fid; SY.dirty = { hist: 1 }; SY.last = Date.now(); saveSync(); schedulePush();
   renderAll(); famRender(); toast("Caderneta ligada ✓");
+  return true;
 }
 async function famRotate() {
   if (!confirm("Mudar o código desliga todos os outros telemóveis desta família. Depois tens de os voltar a juntar com o QR novo. Continuar?")) return;
@@ -1041,19 +1092,27 @@ let slideI = 0;
 function introDots() {
   slideI = Math.round(slidesEl.scrollLeft / slidesEl.clientWidth);
   [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i === slideI));
-  $("introNext").textContent = slideI === nSlides - 1 ? "Começar" : "Seguinte";
+  $("introNext").style.visibility = slideI === nSlides - 1 ? "hidden" : "visible";
   $("introSkip").style.visibility = slideI === nSlides - 1 ? "hidden" : "visible";
 }
 slidesEl.addEventListener("scroll", () => requestAnimationFrame(introDots));
-function introShow(last) { kpClose(); $("introName").value = S.name || ""; $("intro").classList.remove("hidden"); slidesEl.scrollLeft = last ? (nSlides - 1) * slidesEl.clientWidth : 0; introDots(); }
+function stPanel(p) { ["stChoose", "stNewP", "stJoinP"].forEach(id => $(id).classList.toggle("hidden", id !== p)); $("stLogo").classList.toggle("hidden", p === "stJoinP"); $("startSlide").scrollTop = 0; }
+function introShow(last, panel) { kpClose(); $("introName").value = S.name || ""; stPanel(panel || (S.name || syncOn() ? "stNewP" : "stChoose")); $("stCreate").textContent = S.name ? "Guardar" : "Começar"; $("intro").classList.remove("hidden"); slidesEl.scrollLeft = last ? (nSlides - 1) * slidesEl.clientWidth : 0; introDots(); }
 function introHide() { $("intro").classList.add("hidden"); try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) {} }
 function introGoLast() { slidesEl.scrollTo({ left: (nSlides - 1) * slidesEl.clientWidth, behavior: "smooth" }); }
+$("stNew").onclick = $("stToNew").onclick = () => { stPanel("stNewP"); };
+$("stJoin").onclick = $("stToJoin").onclick = () => stPanel("stJoinP");
+$("stBack1").onclick = $("stBack2").onclick = () => stPanel("stChoose");
+$("stCreate").onclick = () => {
+  const v = $("introName").value.trim();
+  if (!v) { toast("Escreve o nome do atleta para começar."); $("introName").focus(); return; }
+  setName(v); introHide();
+};
+let joinFromIntro = false;
+$("stScan").onclick = () => {
+  joinFromIntro = true; introHide(); go("trade"); startScan();
+};
 $("introNext").onclick = () => {
-  if (slideI >= nSlides - 1) {
-    const v = $("introName").value.trim();
-    if (!v) { toast("Escreve o nome do atleta para começar."); $("introName").focus(); return; }
-    setName(v); introHide(); return;
-  }
   slidesEl.scrollTo({ left: (slideI + 1) * slidesEl.clientWidth, behavior: "smooth" });
 };
 $("introSkip").onclick = () => { if (S.name) introHide(); else introGoLast(); };
