@@ -307,9 +307,11 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
       <div class="row" style="margin-top:8px"><button class="btn small" id="bkCopy">Copiar código</button><button class="btn ghost small" id="bkRestore">Restaurar</button></div>
     </div>
     <div class="card">
-      <h2>Apagar tudo</h2>
-      <p class="muted" style="margin-top:0">Volta a pôr a caderneta vazia.</p>
-      <button class="btn ghost small" id="reset">Apagar caderneta</button>
+      <h2>Começar de novo</h2>
+      <p class="muted" style="margin-top:0"><b>Começar de novo neste telemóvel</b> limpa esta app e volta ao início, onde escolhes criar uma caderneta nova ou juntar a uma que já existe. Os outros telemóveis da família não mudam.</p>
+      <button class="btn block" id="restart">Começar de novo neste telemóvel</button>
+      <p class="muted"><b>Apagar os cromos</b> deixa a caderneta vazia, também nos outros telemóveis da família.</p>
+      <button class="btn ghost small" id="reset">Apagar os cromos</button>
     </div>
   </section>
 </main>
@@ -841,6 +843,15 @@ $("reset").onclick = () => {
   if (!confirm("Apagar todos os cromos desta caderneta? Fica guardada uma versão em Mais › Versões anteriores.")) return;
   histSnap("antes de apagar", true);
   snapshot(); S.c = new Array(N + 1).fill(0); S.r = []; save(); renderAll(); toast("Caderneta apagada", true);
+};
+
+$("restart").onclick = () => {
+  if (!confirm("Este telemóvel volta ao início: sai da caderneta da família e fica vazio. Os outros telemóveis não mudam. Fica guardada uma versão em Mais › Versões anteriores. Continuar?")) return;
+  histSnap("antes de começar de novo", true);
+  SY.fid = ""; SY.dirty = {}; saveSync(); famRender(); famStatus();
+  S.c = new Array(N + 1).fill(0); S.r = []; S.name = ""; save(); $("nm").value = "";
+  try { localStorage.removeItem(INTRO_KEY); } catch (e) {}
+  renderAll(); go("album"); introShow(true, "stChoose");
 };
 
 /* ---------- Versões anteriores ---------- */
