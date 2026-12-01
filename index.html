@@ -76,6 +76,12 @@ nav button.on svg{stroke:#fff}
 .t.h{background:var(--ink);border:1.5px solid var(--ink);color:#fff}
 .t .d{position:absolute;top:-6px;right:-6px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:99px;font-size:11px;min-width:24px;height:20px;line-height:16px;padding:0 4px}
 .t.sel{outline:3px solid var(--ink);outline-offset:2px}
+.t .rv{position:absolute;bottom:2px;left:0;right:0;font-size:10px;font-weight:700;letter-spacing:.02em}
+.t.p{border-style:solid;border-color:var(--mid);color:var(--ink);background:repeating-linear-gradient(135deg,#fff 0 6px,#eee 6px 12px)}
+.res-item{border:2px solid var(--ink);border-radius:10px;padding:10px 12px;margin-top:10px}
+.res-item .who{font-weight:800;text-align:left;font-size:16px;margin:0}
+.res-item p{margin:4px 0;font-size:14px}
+.form{border:2px dashed var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px}
 .t.pop{animation:pop .18s}
 @keyframes pop{50%{transform:scale(.88)}}
 .empty{padding:30px 10px;text-align:center;color:var(--mid)}
@@ -147,6 +153,21 @@ ol.help li{margin:4px 0}
 
   <!-- REPETIDOS -->
   <section id="v-dups" class="hidden">
+    <div class="card">
+      <h2>Trocas combinadas <span id="resCount" class="muted"></span></h2>
+      <p class="muted" style="margin-top:0">Combinaste uma troca por mensagem ou no treino? Regista-a aqui. Os cromos ficam guardados para essa pessoa e deixam de aparecer a outros.</p>
+      <button class="btn block" id="resNewBtn">+ Nova troca combinada</button>
+      <div id="resForm" class="form hidden">
+        <label class="f" for="resWho">Com quem (e quando)</label>
+        <input id="resWho" class="txt" placeholder="Ex: Tomás, sábado no pavilhão" maxlength="40">
+        <label class="f" for="resGive">Eu dou (números)</label>
+        <input id="resGive" class="txt" inputmode="numeric" placeholder="Ex: 12 45">
+        <label class="f" for="resGet">Eu recebo (números)</label>
+        <input id="resGet" class="txt" inputmode="numeric" placeholder="Ex: 230 231">
+        <div class="row" style="margin-top:10px"><button class="btn" id="resSave">Guardar</button><button class="btn ghost" id="resCancelForm">Cancelar</button></div>
+      </div>
+      <div id="resList"></div>
+    </div>
     <div class="card">
       <h2>Partilhar listas</h2>
       <p class="muted" style="margin-top:0">Envia por WhatsApp o que te falta e o que tens para trocar.</p>
@@ -258,13 +279,18 @@ const KEY = "aae-cromos-v1";
 const $ = id => document.getElementById(id);
 
 /* ---------- State ---------- */
-let S = { c: new Array(N + 1).fill(0), name: "", closed: {} };
+let S = { c: new Array(N + 1).fill(0), name: "", closed: {}, r: [] };
 let ui = { view: "album", mode: "add", filter: "all" };
 try {
   const raw = localStorage.getItem(KEY);
   if (raw) { const o = JSON.parse(raw); if (Array.isArray(o.c) && o.c.length === N + 1) S = Object.assign(S, o); }
 } catch (e) {}
-let lastC = S.c.slice(), lastName = S.name;
+if (!Array.isArray(S.r)) S.r = [];
+let lastC = S.c.slice(), lastName = S.name, lastRes = JSON.stringify(S.r);
+/* Trocas combinadas: S.r = [{id, who, give:[n], get:[n], ts}] */
+const resGiveN = n => S.r.reduce((a, r) => a + r.give.filter(x => x === n).length, 0);
+const promised = n => S.r.some(r => r.get.includes(n));
+const availDup = n => Math.max(0, S.c[n] - 1 - resGiveN(n));
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   if (typeof famTrack === "function") famTrack();
@@ -279,15 +305,15 @@ function counts() {
 }
 
 /* ---------- Helpers ---------- */
-function parseNums(str) {
-  const out = new Set();
+function parseNums(str, keepRepeats) {
+  const out = keepRepeats ? { list: [], add(v) { this.list.push(v); } } : new Set();
   (str || "").split(/[^0-9\-]+/).forEach(tok => {
     if (!tok) return;
     const m = tok.match(/^(\d+)-(\d+)$/);
     if (m) { let a = +m[1], b = +m[2]; if (a > b) [a, b] = [b, a]; for (let i = a; i <= b && i - a < 500; i++) if (i >= 1 && i <= N) out.add(i); }
     else { const v = parseInt(tok, 10); if (v >= 1 && v <= N) out.add(v); }
   });
-  return [...out].sort((a, b) => a - b);
+  return (keepRepeats ? out.list : [...out]).sort((a, b) => a - b);
 }
 function ranges(arr) {
   const a = [...arr].sort((x, y) => x - y), out = [];
@@ -302,14 +328,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 
 /* ---------- Undo + toast ---------- */
 let undoSnap = null, toastT = null;
-function snapshot() { undoSnap = S.c.slice(); }
+function snapshot() { undoSnap = { c: S.c.slice(), r: JSON.parse(JSON.stringify(S.r)) }; }
 function toast(msg, undo) {
   $("toastMsg").textContent = msg;
   $("toastUndo").classList.toggle("hidden", !undo);
   $("toast").classList.add("show");
   clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("show"), 3500);
 }
-$("toastUndo").onclick = () => { if (undoSnap) { S.c = undoSnap; undoSnap = null; save(); renderAll(); } $("toast").classList.remove("show"); };
+$("toastUndo").onclick = () => { if (undoSnap) { S.c = undoSnap.c; S.r = undoSnap.r; undoSnap = null; save(); renderAll(); } $("toast").classList.remove("show"); };
 
 /* ---------- Header ---------- */
 function renderHead() {
@@ -322,7 +348,8 @@ function renderHead() {
 /* ---------- Album ---------- */
 function tile(n, extraCls) {
   const c = S.c[n];
-  return `<button class="t${c ? " h" : ""}${extraCls || ""}" data-n="${n}" aria-label="Cromo ${n}${c ? (c > 1 ? ", " + (c - 1) + " repetido(s)" : ", tenho") : ", falta"}">${n}${c > 1 ? `<span class="d">+${c - 1}</span>` : ""}</button>`;
+  const pr = !c && promised(n), rg = c > 1 ? resGiveN(n) : 0;
+  return `<button class="t${c ? " h" : ""}${pr ? " p" : ""}${extraCls || ""}" data-n="${n}" aria-label="Cromo ${n}${c ? (c > 1 ? ", " + (c - 1) + " repetido(s)" : ", tenho") : pr ? ", prometido" : ", falta"}">${n}${c > 1 ? `<span class="d">+${c - 1}</span>` : ""}${pr ? `<span class="rv">combinado</span>` : rg ? `<span class="rv">${rg} reserv.</span>` : ""}</button>`;
 }
 function renderAlbum() {
   const f = ui.filter;
@@ -361,7 +388,7 @@ function updateGroupHead(n) {
   h.querySelector("span").textContent = `${g[1]}–${g[2]} · ${got}/${total} ▾`;
 }
 function quickAdd() {
-  const nums = parseNums($("qin").value);
+  const nums = parseNums($("qin").value, true);
   if (!nums.length) { toast("Escreve números entre 1 e 444, ex: 12 45 230-235"); return; }
   snapshot();
   nums.forEach(n => { S.c[n] = Math.min(S.c[n] + 1, 99); });
@@ -379,13 +406,51 @@ $("filters").addEventListener("click", e => {
   ui.filter = b.dataset.f; [...$("filters").children].forEach(x => x.classList.toggle("on", x === b)); renderAlbum();
 });
 
+/* ---------- Trocas combinadas ---------- */
+function addRes(who, give, get) {
+  snapshot();
+  S.r.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: (who || "Troca").slice(0, 40), give: give.sort((a, b) => a - b), get: get.sort((a, b) => a - b), ts: Date.now() });
+  save(); renderAll();
+}
+function renderRes() {
+  $("resCount").textContent = S.r.length ? `(${S.r.length})` : "";
+  $("resList").innerHTML = S.r.slice().reverse().map(r => `
+    <div class="res-item">
+      <p class="who">${esc(r.who)}</p>
+      <p>Dou: <b>${r.give.length ? ranges(r.give) : "nada"}</b></p>
+      <p>Recebo: <b>${r.get.length ? ranges(r.get) : "nada"}</b></p>
+      <div class="row" style="margin-top:8px"><button class="btn small" data-done="${r.id}">Troca feita ✓</button><button class="btn ghost small" data-cancel="${r.id}">Cancelar</button></div>
+    </div>`).join("");
+}
+$("resList").addEventListener("click", e => {
+  const d = e.target.closest("[data-done]"), c = e.target.closest("[data-cancel]");
+  if (!d && !c) return;
+  const id = (d || c).dataset[d ? "done" : "cancel"], r = S.r.find(x => x.id === id); if (!r) return;
+  snapshot();
+  S.r = S.r.filter(x => x.id !== id);
+  if (d) { r.give.forEach(n => { if (S.c[n] >= 2) S.c[n]--; }); r.get.forEach(n => { S.c[n] = Math.min(99, Math.max(1, S.c[n] + 1)); }); }
+  save(); renderAll(); toast(d ? `Troca com ${r.who} registada na caderneta` : "Troca cancelada", true);
+});
+$("resNewBtn").onclick = () => { $("resForm").classList.remove("hidden"); $("resNewBtn").classList.add("hidden"); $("resWho").focus(); };
+const closeResForm = () => { $("resForm").classList.add("hidden"); $("resNewBtn").classList.remove("hidden"); ["resWho", "resGive", "resGet"].forEach(i => $(i).value = ""); };
+$("resCancelForm").onclick = closeResForm;
+$("resSave").onclick = () => {
+  const give = [], get = [], bad = [];
+  parseNums($("resGive").value).forEach(n => availDup(n) > 0 ? give.push(n) : bad.push(n + " (não tens repetido livre)"));
+  parseNums($("resGet").value).forEach(n => !S.c[n] && !promised(n) ? get.push(n) : bad.push(n + (S.c[n] ? " (já tens)" : " (já combinado)")));
+  if (!give.length && !get.length) { toast(bad.length ? "Não deu: " + bad.join(", ") : "Escreve os números a dar ou a receber."); return; }
+  addRes($("resWho").value.trim() || "Troca combinada", give, get);
+  closeResForm(); toast(bad.length ? "Guardada. Ficaram de fora: " + bad.join(", ") : "Troca combinada guardada", true);
+};
+
 /* ---------- Dups ---------- */
 function renderDups() {
+  renderRes();
   const k = counts();
   $("dupTotal").textContent = k.dup ? `(${k.dup} em ${k.dupK} números)` : "";
   let html = "";
   for (let n = 1; n <= N; n++) if (S.c[n] > 1) {
-    html += `<div class="dl"><span class="n">${n}</span><span class="g">${esc(groupOf(n)[0])}</span>
+    html += `<div class="dl"><span class="n">${n}</span><span class="g">${esc(groupOf(n)[0])}${resGiveN(n) ? ` · <b>${resGiveN(n)} reservado${resGiveN(n) > 1 ? "s" : ""}</b>` : ""}</span>
       <span class="step"><button data-n="${n}" data-d="-1" aria-label="Menos um">−</button><output>${S.c[n] - 1}</output><button data-n="${n}" data-d="1" aria-label="Mais um">+</button></span></div>`;
   }
   $("duplist").innerHTML = html || `<div class="empty">Ainda não tens repetidos. Na caderneta, toca de novo num cromo que já tens para o marcar como repetido.</div>`;
@@ -397,7 +462,7 @@ $("duplist").addEventListener("click", e => {
 });
 function listText() {
   const miss = [], dup = [];
-  for (let n = 1; n <= N; n++) { if (!S.c[n]) miss.push(n); else if (S.c[n] > 1) dup.push(n); }
+  for (let n = 1; n <= N; n++) { if (!S.c[n] && !promised(n)) miss.push(n); else if (availDup(n) > 0) dup.push(n); }
   return `Cromos AAE Voleibol${S.name ? " · " + S.name : ""}\n\nFaltam-me (${miss.length}): ${ranges(miss) || "nenhum 🎉"}\n\nTenho para trocar (${dup.length}): ${ranges(dup) || "nenhum"}`;
 }
 async function copy(txt, msg) {
@@ -424,7 +489,7 @@ function unpackBits(s) {
   return set;
 }
 function myPayload() {
-  return "1." + packBits(n => S.c[n] >= 1) + "." + packBits(n => S.c[n] >= 2) + "." + encodeURIComponent((S.name || "").slice(0, 24));
+  return "1." + packBits(n => S.c[n] >= 1 || promised(n)) + "." + packBits(n => availDup(n) > 0) + "." + encodeURIComponent((S.name || "").slice(0, 24));
 }
 function baseUrl() { return location.href.split("#")[0].split("?")[0]; }
 function myLink() { return baseUrl() + "#t=" + myPayload(); }
@@ -457,8 +522,8 @@ function showResult(o) {
   tradeOther = o;
   const give = [], get = [];
   for (let n = 1; n <= N; n++) {
-    if (S.c[n] >= 2 && !o.have.has(n)) give.push(n);
-    if (o.dup.has(n) && !S.c[n]) get.push(n);
+    if (availDup(n) > 0 && !o.have.has(n)) give.push(n);
+    if (o.dup.has(n) && !S.c[n] && !promised(n)) get.push(n);
   }
   tradeSel = { give: new Set(give), get: new Set(get) };
   const mine = counts().have;
@@ -476,6 +541,7 @@ function showResult(o) {
     <div class="grid" id="rGet">${get.map(n => `<button class="t h sel" data-n="${n}">${n}</button>`).join("") || `<span class="muted">Nada para receber.</span>`}</div>
     <div class="row" style="margin-top:16px">
       ${give.length || get.length ? `<button class="btn" id="rApply">Registar troca</button>` : ""}
+      ${give.length || get.length ? `<button class="btn ghost" id="rLater">Combinar para depois</button>` : ""}
       <button class="btn ghost" id="rBack">Voltar</button>
     </div>
     <p class="muted" style="margin-bottom:0">Ao registar, os cromos que dás saem dos teus repetidos e os que recebes entram na tua caderneta. A outra pessoa regista no telemóvel dela.</p>`;
@@ -485,6 +551,12 @@ function showResult(o) {
   });
   toggle("rGive", tradeSel.give); toggle("rGet", tradeSel.get);
   $("rBack").onclick = closeResult;
+  const rl = $("rLater");
+  if (rl) rl.onclick = () => {
+    if (!tradeSel.give.size && !tradeSel.get.size) { toast("Escolhe pelo menos um cromo."); return; }
+    addRes(o.name, [...tradeSel.give], [...tradeSel.get]);
+    closeResult(); go("dups"); toast("Troca guardada em Trocas combinadas", true);
+  };
   const ap = $("rApply");
   if (ap) ap.onclick = () => {
     snapshot();
@@ -551,20 +623,20 @@ $("scanBtn").onclick = startScan;
 $("scanStop").onclick = () => { stopScan(); $("tradeHome").classList.remove("hidden"); };
 
 /* ---------- More ---------- */
-function backupCode() { return "AAEB1." + btoa(JSON.stringify({ c: S.c, name: S.name })); }
+function backupCode() { return "AAEB2." + btoa(unescape(encodeURIComponent(JSON.stringify({ c: S.c, name: S.name, r: S.r })))); }
 $("bkCopy").onclick = () => copy(backupCode(), "Código copiado");
 $("bkRestore").onclick = () => {
   const v = $("bk").value.trim();
   try {
-    if (!v.startsWith("AAEB1.")) throw 0;
-    const o = JSON.parse(atob(v.slice(6)));
+    if (!/^AAEB[12]\./.test(v)) throw 0;
+    const raw = atob(v.slice(6)), o = JSON.parse(v[4] === "2" ? decodeURIComponent(escape(raw)) : raw);
     if (!Array.isArray(o.c) || o.c.length !== N + 1) throw 0;
-    snapshot(); S.c = o.c.map(x => Math.max(0, Math.min(99, x | 0))); S.name = (o.name || "").slice(0, 24);
+    snapshot(); S.c = o.c.map(x => Math.max(0, Math.min(99, x | 0))); S.name = (o.name || "").slice(0, 24); S.r = Array.isArray(o.r) ? o.r : [];
     save(); renderAll(); toast("Caderneta restaurada", true);
   } catch (e) { toast("Código inválido"); }
 };
 $("reset").onclick = () => {
-  snapshot(); S.c = new Array(N + 1).fill(0); save(); renderAll(); toast("Caderneta apagada", true);
+  snapshot(); S.c = new Array(N + 1).fill(0); S.r = []; save(); renderAll(); toast("Caderneta apagada", true);
 };
 
 /* ---------- Caderneta da família (Firestore REST) ---------- */
@@ -589,12 +661,13 @@ function famTrack() {
   let ch = false;
   for (let n = 1; n <= N; n++) if (S.c[n] !== lastC[n]) { SY.dirty[n] = 1; ch = true; }
   if (S.name !== lastName) { SY.dirty.name = 1; ch = true; }
-  lastC = S.c.slice(); lastName = S.name;
+  const rs = JSON.stringify(S.r); if (rs !== lastRes) { SY.dirty.res = 1; ch = true; }
+  lastC = S.c.slice(); lastName = S.name; lastRes = rs;
   if (ch && syncOn()) { saveSync(); schedulePush(); }
 }
 function fieldsFor(keys) {
   const f = {};
-  keys.forEach(k => { if (k === "name") f.name = { stringValue: S.name || "" }; else f["n" + k] = { integerValue: String(S.c[k] | 0) }; });
+  keys.forEach(k => { if (k === "name") f.name = { stringValue: S.name || "" }; else if (k === "res") f.res = { stringValue: JSON.stringify(S.r) }; else f["n" + k] = { integerValue: String(S.c[k] | 0) }; });
   return f;
 }
 async function fbFetch(url, opt) {
@@ -603,7 +676,7 @@ async function fbFetch(url, opt) {
   return r.json();
 }
 async function pushAll(fid) {
-  const keys = ["name"]; for (let n = 1; n <= N; n++) keys.push(n);
+  const keys = ["name", "res"]; for (let n = 1; n <= N; n++) keys.push(n);
   const f = fieldsFor(keys); f.moved = { booleanValue: false };
   await fbFetch(docUrl(fid), { method: "PATCH", body: JSON.stringify({ fields: f }) });
 }
@@ -615,12 +688,14 @@ async function syncNow() {
   busy = true;
   try {
     // 1) send local changes
-    const keys = Object.keys(SY.dirty).map(k => k === "name" ? k : +k);
+    const isTxt = k => k === "name" || k === "res";
+    const val = k => k === "name" ? S.name : k === "res" ? JSON.stringify(S.r) : S.c[k];
+    const keys = Object.keys(SY.dirty).map(k => isTxt(k) ? k : +k);
     if (keys.length) {
-      const sent = keys.map(k => k === "name" ? S.name : S.c[k]);
-      const mask = keys.map(k => "updateMask.fieldPaths=" + (k === "name" ? "name" : "n" + k)).join("&");
+      const sent = keys.map(val);
+      const mask = keys.map(k => "updateMask.fieldPaths=" + (isTxt(k) ? k : "n" + k)).join("&");
       await fbFetch(docUrl(SY.fid, "&currentDocument.exists=true&" + mask), { method: "PATCH", body: JSON.stringify({ fields: fieldsFor(keys) }) });
-      keys.forEach((k, i) => { if ((k === "name" ? S.name : S.c[k]) === sent[i]) delete SY.dirty[k]; });
+      keys.forEach((k, i) => { if (val(k) === sent[i]) delete SY.dirty[k]; });
     }
     // 2) receive changes from the other phones
     const doc = await fbFetch(docUrl(SY.fid));
@@ -633,7 +708,8 @@ async function syncNow() {
       if (S.c[n] !== v) { S.c[n] = v; changed = true; }
     }
     if (!SY.dirty.name && f.name && f.name.stringValue !== S.name) { S.name = f.name.stringValue; changed = true; }
-    if (changed) { lastC = S.c.slice(); lastName = S.name; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} renderAll(); }
+    if (!SY.dirty.res && f.res && f.res.stringValue !== JSON.stringify(S.r)) { try { const r = JSON.parse(f.res.stringValue); if (Array.isArray(r)) { S.r = r; changed = true; } } catch (e) {} }
+    if (changed) { lastC = S.c.slice(); lastName = S.name; lastRes = JSON.stringify(S.r); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} renderAll(); }
     SY.last = Date.now(); SY.err = ""; saveSync();
     famStatus();
   } catch (e) {
@@ -677,7 +753,8 @@ async function famJoin(fid) {
   snapshot();
   for (let n = 1; n <= N; n++) S.c[n] = f["n" + n] ? (+f["n" + n].integerValue || 0) : 0;
   if (f.name) S.name = f.name.stringValue || "";
-  lastC = S.c.slice(); lastName = S.name;
+  S.r = []; try { if (f.res) { const r = JSON.parse(f.res.stringValue); if (Array.isArray(r)) S.r = r; } } catch (e) {}
+  lastC = S.c.slice(); lastName = S.name; lastRes = JSON.stringify(S.r);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   SY.fid = fid; SY.dirty = {}; SY.last = Date.now(); saveSync();
   renderAll(); famRender(); toast("Entraste na caderneta da família ✓");
