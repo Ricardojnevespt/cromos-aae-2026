@@ -922,7 +922,7 @@ function famStatus(msg, err) {
   const tag = $("syncTag");
   if (!syncOn()) { tag.classList.add("hidden"); return; }
   tag.classList.remove("hidden"); tag.classList.toggle("err", !!err);
-  tag.textContent = "⟳ Caderneta da família · " + (msg || (SY.last ? "sincronizada" : "a ligar…"));
+  tag.textContent = "☁ Guardada na nuvem · " + (msg || (SY.last ? "sincronizada" : "a ligar…"));
   if ($("famStatus")) $("famStatus").textContent = msg || (SY.last ? "Sincronizada com a família ✓" : "A ligar…");
 }
 function famRender() {
