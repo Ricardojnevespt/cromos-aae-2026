@@ -353,6 +353,13 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
       <p><b>Android:</b> no Chrome, menu ⋮ e “Instalar app”.</p>
       <p>Funciona mesmo sem internet. Podes rever esta ajuda em <b>Mais › Como funciona</b>.</p>
     </section>
+    <section class="slide">
+      <img src="logo.svg" alt="" style="width:90px">
+      <h2>De quem é esta caderneta?</h2>
+      <p>Escreve o nome do atleta e o escalão, para o clube te ajudar a encontrar trocas e a recuperar a caderneta.</p>
+      <input id="introName" class="txt" maxlength="24" placeholder="Ex: Maria Silva (Infantis)" autocomplete="off" style="max-width:340px;margin:12px 0 6px;color:var(--ink);text-align:center">
+      <p style="font-size:13px;color:var(--soft)">O administrador do clube consegue ver as cadernetas (nome e cromos) para ajudar nas trocas e recuperações. Não é pedido mais nenhum dado.</p>
+    </section>
   </div>
   <div class="intro-foot"><div class="dots" id="dots"></div><button id="introNext">Seguinte</button></div>
 </div>
@@ -571,6 +578,7 @@ $("resList").addEventListener("click", e => {
   const id = (d || c).dataset[d ? "done" : "cancel"], r = S.r.find(x => x.id === id); if (!r) return;
   snapshot();
   S.r = S.r.filter(x => x.id !== id);
+  if (d) actTrade();
   if (d) { r.give.forEach(n => { if (S.c[n] >= 2) S.c[n]--; }); r.get.forEach(n => { S.c[n] = Math.min(99, Math.max(1, S.c[n] + 1)); }); }
   save(); renderAll(); toast(d ? `Troca com ${r.who} registada na caderneta` : "Troca cancelada", true);
 });
@@ -705,7 +713,7 @@ function showResult(o) {
     snapshot();
     tradeSel.give.forEach(n => { if (S.c[n] >= 2) S.c[n]--; });
     tradeSel.get.forEach(n => { S.c[n] = Math.max(1, S.c[n] + 1); });
-    save(); const a = tradeSel.give.size, b = tradeSel.get.size;
+    actTrade(); save(); const a = tradeSel.give.size, b = tradeSel.get.size;
     closeResult(); renderAll(); toast(`Troca registada: deste ${a}, recebeste ${b}`, true);
   };
   window.scrollTo(0, 0);
@@ -787,6 +795,14 @@ $("reset").onclick = () => {
 
 /* ---------- Versões anteriores ---------- */
 const HIST_KEY = "aae-cromos-hist";
+/* Atividade (para as estatísticas do clube): dias em que a app foi usada e nº de trocas registadas. */
+const ACT_KEY = "aae-cromos-act";
+let A = { d: [], tr: 0 }; try { const a = JSON.parse(localStorage.getItem(ACT_KEY) || "null"); if (a && Array.isArray(a.d)) A = { d: a.d, tr: a.tr | 0 }; } catch (e) {}
+let lastAct = JSON.stringify(A);
+const todayStr = () => new Date().toISOString().slice(0, 10);
+function saveAct() { try { localStorage.setItem(ACT_KEY, JSON.stringify(A)); } catch (e) {} if (typeof famTrack === "function") famTrack(); }
+function actToday() { const t = todayStr(); if (!A.d.includes(t)) { A.d.push(t); A.d = A.d.slice(-120); saveAct(); } }
+function actTrade() { A.tr++; saveAct(); }
 let H = []; try { H = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); if (!Array.isArray(H)) H = []; } catch (e) { H = []; }
 let lastHist = JSON.stringify(H);
 const encC = c => c.slice(1).map(x => Math.min(35, x | 0).toString(36)).join("");
@@ -840,12 +856,13 @@ function famTrack() {
   if (S.name !== lastName) { SY.dirty.name = 1; ch = true; }
   const rs = JSON.stringify(S.r); if (rs !== lastRes) { SY.dirty.res = 1; ch = true; }
   const hs = JSON.stringify(H); if (hs !== lastHist) { SY.dirty.hist = 1; ch = true; lastHist = hs; }
+  const as = JSON.stringify(A); if (as !== lastAct) { SY.dirty.act = 1; ch = true; lastAct = as; }
   lastC = S.c.slice(); lastName = S.name; lastRes = rs;
   if (ch && syncOn()) { saveSync(); schedulePush(); }
 }
 function fieldsFor(keys) {
   const f = {};
-  keys.forEach(k => { if (k === "name") f.name = { stringValue: S.name || "" }; else if (k === "res") f.res = { stringValue: JSON.stringify(S.r) }; else if (k === "hist") f.hist = { stringValue: JSON.stringify(H) }; else f["n" + k] = { integerValue: String(S.c[k] | 0) }; });
+  keys.forEach(k => { if (k === "name") f.name = { stringValue: S.name || "" }; else if (k === "res") f.res = { stringValue: JSON.stringify(S.r) }; else if (k === "hist") f.hist = { stringValue: JSON.stringify(H) }; else if (k === "act") f.act = { stringValue: JSON.stringify(A) }; else f["n" + k] = { integerValue: String(S.c[k] | 0) }; });
   return f;
 }
 async function fbFetch(url, opt) {
@@ -854,7 +871,7 @@ async function fbFetch(url, opt) {
   return r.json();
 }
 async function pushAll(fid) {
-  const keys = ["name", "res", "hist"]; for (let n = 1; n <= N; n++) keys.push(n);
+  const keys = ["name", "res", "hist", "act"]; for (let n = 1; n <= N; n++) keys.push(n);
   const f = fieldsFor(keys); f.moved = { booleanValue: false };
   await fbFetch(docUrl(fid), { method: "PATCH", body: JSON.stringify({ fields: f }) });
 }
@@ -865,9 +882,10 @@ async function syncNow() {
   if (!navigator.onLine) { famStatus("Sem internet. Sincroniza quando voltar a ligação.", true); return; }
   busy = true;
   try {
+    actToday();
     // 1) send local changes
-    const isTxt = k => k === "name" || k === "res" || k === "hist";
-    const val = k => k === "name" ? S.name : k === "res" ? JSON.stringify(S.r) : k === "hist" ? JSON.stringify(H) : S.c[k];
+    const isTxt = k => k === "name" || k === "res" || k === "hist" || k === "act";
+    const val = k => k === "name" ? S.name : k === "res" ? JSON.stringify(S.r) : k === "hist" ? JSON.stringify(H) : k === "act" ? JSON.stringify(A) : S.c[k];
     const keys = Object.keys(SY.dirty).map(k => isTxt(k) ? k : +k);
     if (keys.length) {
       const sent = keys.map(val);
@@ -880,6 +898,7 @@ async function syncNow() {
     const f = doc.fields || {};
     if (f.moved && f.moved.booleanValue) { famLost("O código desta família foi mudado noutro telemóvel. Pede o QR novo para voltares a entrar."); return; }
     let changed = false;
+    if (f.act) { try { const ra = JSON.parse(f.act.stringValue); if (ra && Array.isArray(ra.d)) { const m = { d: [...new Set(A.d.concat(ra.d))].sort().slice(-120), tr: Math.max(A.tr, ra.tr | 0) }; if (JSON.stringify(m) !== JSON.stringify(A)) { A = m; saveAct(); } } } catch (e) {} }
     if (!SY.dirty.hist && f.hist) { try { const h = JSON.parse(f.hist.stringValue); if (Array.isArray(h) && f.hist.stringValue !== JSON.stringify(H)) { H = h; lastHist = f.hist.stringValue; saveHist(); } } catch (e) {} }
     let remoteHave = 0; for (let n = 1; n <= N; n++) if (f["n" + n] && +f["n" + n].integerValue > 0) remoteHave++;
     if (counts().have - remoteHave >= 10) histSnap("antes de sincronizar", true);
@@ -1026,13 +1045,21 @@ function introDots() {
   $("introSkip").style.visibility = slideI === nSlides - 1 ? "hidden" : "visible";
 }
 slidesEl.addEventListener("scroll", () => requestAnimationFrame(introDots));
-function introShow() { kpClose(); $("intro").classList.remove("hidden"); slidesEl.scrollLeft = 0; introDots(); }
+function introShow(last) { kpClose(); $("introName").value = S.name || ""; $("intro").classList.remove("hidden"); slidesEl.scrollLeft = last ? (nSlides - 1) * slidesEl.clientWidth : 0; introDots(); }
 function introHide() { $("intro").classList.add("hidden"); try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) {} }
-$("introNext").onclick = () => { if (slideI >= nSlides - 1) introHide(); else slidesEl.scrollTo({ left: (slideI + 1) * slidesEl.clientWidth, behavior: "smooth" }); };
-$("introSkip").onclick = introHide;
-$("introOpen").onclick = introShow;
+function introGoLast() { slidesEl.scrollTo({ left: (nSlides - 1) * slidesEl.clientWidth, behavior: "smooth" }); }
+$("introNext").onclick = () => {
+  if (slideI >= nSlides - 1) {
+    const v = $("introName").value.trim();
+    if (!v) { toast("Escreve o nome do atleta para começar."); $("introName").focus(); return; }
+    setName(v); introHide(); return;
+  }
+  slidesEl.scrollTo({ left: (slideI + 1) * slidesEl.clientWidth, behavior: "smooth" });
+};
+$("introSkip").onclick = () => { if (S.name) introHide(); else introGoLast(); };
+$("introOpen").onclick = () => introShow(false);
 let introSeen = false; try { introSeen = !!localStorage.getItem(INTRO_KEY); } catch (e) {}
-if (!introSeen && !location.hash) introShow();
+if (!location.hash) { if (!introSeen) introShow(false); else if (!S.name) introShow(true); }
 
 /* Opened from someone's link (#t=...) */
 function checkHash() {
