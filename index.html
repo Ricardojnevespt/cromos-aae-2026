@@ -356,9 +356,9 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
     <section class="slide">
       <img src="logo.svg" alt="" style="width:90px">
       <h2>De quem é esta caderneta?</h2>
-      <p>Escreve o nome do atleta e o escalão, para o clube te ajudar a encontrar trocas e a recuperar a caderneta.</p>
+      <p>Escreve o nome do atleta e o escalão, para seres mais fácil de identificar nas trocas.</p>
       <input id="introName" class="txt" maxlength="24" placeholder="Ex: Maria Silva (Infantis)" autocomplete="off" style="max-width:340px;margin:12px 0 6px;color:var(--ink);text-align:center">
-      <p style="font-size:13px;color:var(--soft)">O administrador do clube consegue ver as cadernetas (nome e cromos) para ajudar nas trocas e recuperações. Não é pedido mais nenhum dado.</p>
+      <p style="font-size:13px;color:var(--soft)">O administrador da app consegue ver o nome e os cromos, para ajudar a recuperar a caderneta se for preciso. Não é pedido mais nenhum dado.</p>
     </section>
   </div>
   <div class="intro-foot"><div class="dots" id="dots"></div><button id="introNext">Seguinte</button></div>
@@ -795,7 +795,7 @@ $("reset").onclick = () => {
 
 /* ---------- Versões anteriores ---------- */
 const HIST_KEY = "aae-cromos-hist";
-/* Atividade (para as estatísticas do clube): dias em que a app foi usada e nº de trocas registadas. */
+/* Atividade (para as estatísticas da app): dias em que a app foi usada e nº de trocas registadas. */
 const ACT_KEY = "aae-cromos-act";
 let A = { d: [], tr: 0 }; try { const a = JSON.parse(localStorage.getItem(ACT_KEY) || "null"); if (a && Array.isArray(a.d)) A = { d: a.d, tr: a.tr | 0 }; } catch (e) {}
 let lastAct = JSON.stringify(A);
