@@ -33,6 +33,8 @@ header{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;padding
 .brand small{display:block;font-size:11px;letter-spacing:.12em;color:var(--soft);font-weight:600}
 .prog{margin-top:10px;display:flex;align-items:center;gap:10px;font-size:13px;font-variant-numeric:tabular-nums}
 .bar{flex:1;height:8px;background:#4a4647;border-radius:99px;overflow:hidden}
+.synctag{margin-top:6px;font-size:12px;color:var(--soft);font-weight:600;letter-spacing:.03em}
+.synctag.err{color:#ffb4b4}
 .bar i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
 
 main{padding:12px 16px calc(90px + var(--safe-b));max-width:720px;margin:0 auto}
@@ -118,6 +120,7 @@ ol.help li{margin:4px 0}
     <div><h1>Cromos AAE</h1><small>Voleibol · Académica de Espinho</small></div>
   </div>
   <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt">0/444</span></div>
+  <div id="syncTag" class="synctag hidden"></div>
 </header>
 
 <main>
@@ -186,6 +189,22 @@ ol.help li{margin:4px 0}
 
   <!-- MAIS -->
   <section id="v-more" class="hidden">
+    <div class="card" id="famCard">
+      <h2>Caderneta da família</h2>
+      <div id="famOff">
+        <p class="muted" style="margin-top:0">Usa a mesma caderneta em 2 ou 3 telemóveis (pais e filhos). O que um marca aparece logo nos outros.</p>
+        <button class="btn block" id="famCreate">Ativar neste telemóvel</button>
+        <p class="muted" style="margin-bottom:0">Já ativaste noutro telemóvel? Aqui, toca em <b>Trocar › Ler código</b> e aponta para o QR da família que aparece no outro telemóvel.</p>
+      </div>
+      <div id="famOn" class="hidden">
+        <p style="margin-top:0"><b id="famStatus"></b></p>
+        <p class="muted">Para juntar outro telemóvel: abre a app nele, toca em <b>Trocar › Ler código</b> e aponta para este QR. Só quem lê este código entra.</p>
+        <div class="qr" id="famQr"></div>
+        <div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost small" id="famRotate">Mudar código</button><button class="btn ghost small" id="famLeave">Sair da família</button></div>
+        <p class="muted" style="margin-bottom:0">“Mudar código” desliga todos os outros telemóveis. Depois volta a juntar só os que quiseres com o QR novo.</p>
+      </div>
+      <p class="muted hidden" id="famNoCfg" style="margin:0">A sincronização ainda não está configurada nesta versão da app.</p>
+    </div>
     <div class="card">
       <h2>O meu nome</h2>
       <div class="quick"><input id="nm" class="txt" placeholder="Ex: Maria (Infantis)"><button class="btn" id="nmok">Guardar</button></div>
@@ -223,6 +242,7 @@ ol.help li{margin:4px 0}
 
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jsQR.js"></script>
+<script src="config.js"></script>
 <script>
 "use strict";
 const N = 444;
@@ -244,7 +264,11 @@ try {
   const raw = localStorage.getItem(KEY);
   if (raw) { const o = JSON.parse(raw); if (Array.isArray(o.c) && o.c.length === N + 1) S = Object.assign(S, o); }
 } catch (e) {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+let lastC = S.c.slice(), lastName = S.name;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  if (typeof famTrack === "function") famTrack();
+}
 
 const has = n => S.c[n] >= 1;
 const dupN = n => Math.max(0, S.c[n] - 1);
@@ -509,9 +533,11 @@ async function loop() {
       }
     } catch (e) {}
     if (text) {
+      const fam = famFromText(text);
+      if (fam) { stopScan(); if (navigator.vibrate) navigator.vibrate(60); go("more"); famJoin(fam); return; }
       const o = decodePayload(text);
       if (o) { stopScan(); if (navigator.vibrate) navigator.vibrate(60); showResult(o); return; }
-      $("camMsg").textContent = "Este código não é de uma caderneta AAE.";
+      $("camMsg").textContent = "Este código não é da app de cromos AAE.";
     }
   }
   setTimeout(loop, 120);
@@ -541,6 +567,146 @@ $("reset").onclick = () => {
   snapshot(); S.c = new Array(N + 1).fill(0); save(); renderAll(); toast("Caderneta apagada", true);
 };
 
+/* ---------- Caderneta da família (Firestore REST) ---------- */
+const FB = window.AAE_FIREBASE || {};
+const SYNC_KEY = "aae-cromos-sync";
+let SY = { fid: "", dirty: {}, last: 0, err: "" };
+try { Object.assign(SY, JSON.parse(localStorage.getItem(SYNC_KEY) || "{}")); } catch (e) {}
+function saveSync() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); } catch (e) {} }
+const fbReady = () => !!(FB.apiKey && FB.projectId);
+const syncOn = () => fbReady() && !!SY.fid;
+const docUrl = (fid, q) => `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FB.projectId)}/databases/(default)/documents/families/${fid}?key=${encodeURIComponent(FB.apiKey)}${q || ""}`;
+function newFid() { const a = new Uint8Array(24); crypto.getRandomValues(a); return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, "-").replace(/\//g, "_"); }
+function famFromText(t) {
+  if (!t) return null; const i = t.indexOf("#f="); if (i < 0) return null;
+  const f = t.slice(i + 3).split(/[&?#]/)[0];
+  return /^[A-Za-z0-9_-]{24,64}$/.test(f) ? f : null;
+}
+function famLink() { return baseUrl() + "#f=" + SY.fid; }
+
+// Called from save(): remember which numbers changed locally so only those are sent.
+function famTrack() {
+  let ch = false;
+  for (let n = 1; n <= N; n++) if (S.c[n] !== lastC[n]) { SY.dirty[n] = 1; ch = true; }
+  if (S.name !== lastName) { SY.dirty.name = 1; ch = true; }
+  lastC = S.c.slice(); lastName = S.name;
+  if (ch && syncOn()) { saveSync(); schedulePush(); }
+}
+function fieldsFor(keys) {
+  const f = {};
+  keys.forEach(k => { if (k === "name") f.name = { stringValue: S.name || "" }; else f["n" + k] = { integerValue: String(S.c[k] | 0) }; });
+  return f;
+}
+async function fbFetch(url, opt) {
+  const r = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, opt || {}));
+  if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+async function pushAll(fid) {
+  const keys = ["name"]; for (let n = 1; n <= N; n++) keys.push(n);
+  const f = fieldsFor(keys); f.moved = { booleanValue: false };
+  await fbFetch(docUrl(fid), { method: "PATCH", body: JSON.stringify({ fields: f }) });
+}
+let busy = false, pushT = null, pollT = null;
+function schedulePush() { clearTimeout(pushT); pushT = setTimeout(syncNow, 700); }
+async function syncNow() {
+  if (!syncOn() || busy) return;
+  if (!navigator.onLine) { famStatus("Sem internet. Sincroniza quando voltar a ligação.", true); return; }
+  busy = true;
+  try {
+    // 1) send local changes
+    const keys = Object.keys(SY.dirty).map(k => k === "name" ? k : +k);
+    if (keys.length) {
+      const sent = keys.map(k => k === "name" ? S.name : S.c[k]);
+      const mask = keys.map(k => "updateMask.fieldPaths=" + (k === "name" ? "name" : "n" + k)).join("&");
+      await fbFetch(docUrl(SY.fid, "&currentDocument.exists=true&" + mask), { method: "PATCH", body: JSON.stringify({ fields: fieldsFor(keys) }) });
+      keys.forEach((k, i) => { if ((k === "name" ? S.name : S.c[k]) === sent[i]) delete SY.dirty[k]; });
+    }
+    // 2) receive changes from the other phones
+    const doc = await fbFetch(docUrl(SY.fid));
+    const f = doc.fields || {};
+    if (f.moved && f.moved.booleanValue) { famLost("O código desta família foi mudado noutro telemóvel. Pede o QR novo para voltares a entrar."); return; }
+    let changed = false;
+    for (let n = 1; n <= N; n++) {
+      if (SY.dirty[n]) continue;
+      const v = f["n" + n] ? (+f["n" + n].integerValue || 0) : 0;
+      if (S.c[n] !== v) { S.c[n] = v; changed = true; }
+    }
+    if (!SY.dirty.name && f.name && f.name.stringValue !== S.name) { S.name = f.name.stringValue; changed = true; }
+    if (changed) { lastC = S.c.slice(); lastName = S.name; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} renderAll(); }
+    SY.last = Date.now(); SY.err = ""; saveSync();
+    famStatus();
+  } catch (e) {
+    if (e.status === 404) famLost("Esta caderneta da família já não existe. Ativa de novo ou lê outro QR.");
+    else famStatus("Não foi possível sincronizar agora. Tenta mais tarde.", true);
+  } finally { busy = false; }
+}
+function famLost(msg) { SY.fid = ""; SY.dirty = {}; saveSync(); famRender(); famStatus(); toast(msg); }
+function famStatus(msg, err) {
+  const tag = $("syncTag");
+  if (!syncOn()) { tag.classList.add("hidden"); return; }
+  tag.classList.remove("hidden"); tag.classList.toggle("err", !!err);
+  tag.textContent = "⟳ Caderneta da família · " + (msg || (SY.last ? "sincronizada" : "a ligar…"));
+  if ($("famStatus")) $("famStatus").textContent = msg || (SY.last ? "Sincronizada com a família ✓" : "A ligar…");
+}
+function famRender() {
+  $("famNoCfg").classList.toggle("hidden", fbReady());
+  $("famOff").classList.toggle("hidden", !fbReady() || !!SY.fid);
+  $("famOn").classList.toggle("hidden", !syncOn());
+  if (syncOn()) {
+    try { const q = qrcode(0, "M"); q.addData(famLink()); q.make(); $("famQr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: "QR da família" }); } catch (e) {}
+    famStatus();
+  }
+}
+async function famCreate() {
+  const fid = newFid();
+  $("famCreate").disabled = true;
+  try { await pushAll(fid); SY.fid = fid; SY.dirty = {}; SY.last = Date.now(); saveSync(); famRender(); toast("Caderneta da família ativada"); }
+  catch (e) { toast("Não foi possível ativar. Verifica a internet."); }
+  $("famCreate").disabled = false;
+}
+async function famJoin(fid) {
+  if (!fbReady()) { toast("A sincronização ainda não está configurada."); return; }
+  if (fid === SY.fid) { toast("Este telemóvel já está nesta família."); return; }
+  let doc;
+  try { doc = await fbFetch(docUrl(fid)); } catch (e) { toast(e.status === 404 ? "Código da família inválido ou já mudado." : "Sem ligação. Tenta outra vez."); return; }
+  const f = doc.fields || {};
+  if (f.moved && f.moved.booleanValue) { toast("Este código já foi mudado. Pede o QR novo."); return; }
+  const mine = counts().have;
+  if (mine > 0 && !confirm("Este telemóvel vai passar a mostrar a caderneta da família. Os cromos marcados aqui serão substituídos. Continuar?")) return;
+  snapshot();
+  for (let n = 1; n <= N; n++) S.c[n] = f["n" + n] ? (+f["n" + n].integerValue || 0) : 0;
+  if (f.name) S.name = f.name.stringValue || "";
+  lastC = S.c.slice(); lastName = S.name;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  SY.fid = fid; SY.dirty = {}; SY.last = Date.now(); saveSync();
+  renderAll(); famRender(); toast("Entraste na caderneta da família ✓");
+}
+async function famRotate() {
+  if (!confirm("Mudar o código desliga todos os outros telemóveis desta família. Depois tens de os voltar a juntar com o QR novo. Continuar?")) return;
+  const old = SY.fid, fid = newFid();
+  try {
+    await syncNow();
+    await pushAll(fid);
+    await fbFetch(docUrl(old), { method: "PATCH", body: JSON.stringify({ fields: { moved: { booleanValue: true } } }) });
+    SY.fid = fid; SY.dirty = {}; SY.last = Date.now(); saveSync(); famRender(); toast("Código mudado. Junta de novo os telemóveis que quiseres.");
+  } catch (e) { toast("Não foi possível mudar o código. Verifica a internet."); }
+}
+function famLeave() {
+  if (!confirm("Este telemóvel deixa de sincronizar. Os cromos ficam guardados aqui. Continuar?")) return;
+  SY.fid = ""; SY.dirty = {}; saveSync(); famRender(); famStatus(); toast("Saíste da caderneta da família");
+}
+$("famCreate").onclick = famCreate;
+$("famRotate").onclick = famRotate;
+$("famLeave").onclick = famLeave;
+function startPolling() {
+  clearInterval(pollT);
+  pollT = setInterval(() => { if (document.visibilityState === "visible") syncNow(); }, 10000);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); });
+window.addEventListener("online", syncNow);
+startPolling(); famStatus(); syncNow();
+
 /* ---------- Navigation ---------- */
 function go(v) {
   if (v !== "trade") stopScan();
@@ -549,7 +715,7 @@ function go(v) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   if (v === "dups") renderDups();
   if (v === "trade") { if ($("result").classList.contains("hidden")) { $("tradeHome").classList.remove("hidden"); renderTrade(); } }
-  if (v === "more") { $("nm").value = S.name; $("bk").value = backupCode(); }
+  if (v === "more") { $("nm").value = S.name; $("bk").value = backupCode(); famRender(); }
   window.scrollTo(0, 0);
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.v); });
@@ -558,12 +724,13 @@ function renderAll() {
   renderHead(); renderAlbum();
   if (ui.view === "dups") renderDups();
   if (ui.view === "trade" && $("result").classList.contains("hidden")) renderTrade();
-  if (ui.view === "more") { $("nm").value = S.name; $("bk").value = backupCode(); }
+  if (ui.view === "more") { $("nm").value = S.name; $("bk").value = backupCode(); famRender(); }
 }
 renderAll();
 
 /* Opened from someone's link (#t=...) */
 function checkHash() {
+  if (location.hash.startsWith("#f=")) { const f = famFromText(location.hash); history.replaceState(null, "", baseUrl()); if (f) { go("more"); famJoin(f); } return; }
   if (location.hash.startsWith("#t=")) { const o = decodePayload(location.hash); if (o) { go("trade"); showResult(o); } }
 }
 checkHash();
