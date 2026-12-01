@@ -113,6 +113,28 @@ textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px
 ol.help{padding-left:20px;margin:6px 0}
 ol.help li{margin:4px 0}
 
+/* Onboarding */
+#intro{position:fixed;inset:0;z-index:60;background:var(--ink);color:#fff;display:flex;flex-direction:column;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 14px,transparent 14px 28px)}
+#intro .skip{align-self:flex-end;margin:12px 16px 0;background:none;border:0;color:var(--soft);font-weight:700;font-size:15px;padding:8px}
+.slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 28px;text-align:center}
+.slide h2{font-size:24px;margin:22px 0 10px;text-transform:uppercase;letter-spacing:.05em;line-height:1.15}
+.slide p{color:#e6e5e5;font-size:17px;line-height:1.45;margin:6px 0;max-width:360px}
+.slide p b{color:#fff}
+.slide .art{background:#fff;color:var(--ink);border-radius:18px;padding:16px;width:min(280px,80vw)}
+.demo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.demo .t{font-size:20px}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;font-weight:700;color:var(--mid);margin-top:6px;text-transform:uppercase}
+.mini{display:flex;align-items:center;justify-content:center;gap:10px;font-size:40px}
+.mini .ph{width:74px;height:120px;border:3px solid var(--ink);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:30px}
+.intro-foot{padding:14px 20px calc(18px + var(--safe-b));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dots{display:flex;gap:7px}
+.dots i{width:8px;height:8px;border-radius:99px;background:#5b5758}
+.dots i.on{background:#fff;width:22px}
+#introNext{background:#fff;color:var(--ink);border:0;border-radius:12px;padding:13px 22px;font-weight:800;font-size:16px;min-width:130px}
+
 /* Keypad */
 #kp{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#d9d8d8;padding:6px 6px calc(6px + var(--safe-b));box-shadow:0 -4px 14px rgba(0,0,0,.2)}
 .kp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:520px;margin:0 auto}
@@ -242,6 +264,8 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
       <div class="quick"><input id="nm" class="txt" placeholder="Ex: Maria (Infantis)"><button class="btn" id="nmok">Guardar</button></div>
     </div>
     <div class="card">
+      <h2>Ajuda</h2>
+      <button class="btn block" id="introOpen" style="margin-bottom:12px">Como funciona a app</button>
       <h2>Instalar no telemóvel</h2>
       <ol class="help">
         <li><b>iPhone:</b> no Safari, toca em Partilhar e depois em “Adicionar ao ecrã principal”.</li>
@@ -270,6 +294,52 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
   <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais</button>
 </nav>
 
+<div id="intro" class="hidden" role="dialog" aria-label="Como funciona">
+  <button class="skip" id="introSkip">Saltar</button>
+  <div class="slides" id="slides">
+    <section class="slide">
+      <img src="logo.svg" alt="" style="width:130px">
+      <h2>Bem-vindo à caderneta AAE</h2>
+      <p>Os cromos do Voleibol da Académica de Espinho, agora também no telemóvel.</p>
+      <p>Sabes num instante <b>o que tens</b>, <b>o que te falta</b> e <b>com quem trocar</b>.</p>
+    </section>
+    <section class="slide">
+      <div class="art">
+        <div class="demo"><span class="t">27</span><span class="t h">28</span><span class="t h">29<span class="d">+1</span></span></div>
+        <div class="legend"><span>Falta</span><span>Tenho</span><span>Repetido</span></div>
+      </div>
+      <h2>Marca os cromos</h2>
+      <p><b>Toca</b> num cromo quando o colas. <b>Toca outra vez</b> se te sair repetido.</p>
+      <p>Abriste muitas saquetas? Escreve tudo de uma vez: <b>12, 45, 230 até 235</b>.</p>
+    </section>
+    <section class="slide">
+      <div class="art mini"><span class="ph">▦</span><span>⇄</span><span class="ph">📷</span></div>
+      <h2>Troca cara a cara</h2>
+      <p>Em <b>Trocar</b>, um mostra o seu QR code e o outro lê-o com <b>Ler código</b>.</p>
+      <p>A app diz logo <b>o que dás</b> e <b>o que recebes</b>. No fim, toca em <b>Registar troca</b>.</p>
+    </section>
+    <section class="slide">
+      <div class="art" style="text-align:left;font-size:15px"><b style="font-size:17px">Tomás, sábado</b><br>Dou: <b>12, 20</b><br>Recebo: <b>300</b></div>
+      <h2>Trocas combinadas</h2>
+      <p>Combinaste uma troca no treino ou por mensagem? Regista-a em <b>Repetidos › Nova troca combinada</b>.</p>
+      <p>Os cromos ficam guardados para essa pessoa e não os prometes duas vezes.</p>
+    </section>
+    <section class="slide">
+      <div class="art mini"><span class="ph">👨</span><span class="ph">👩</span><span class="ph">🧒</span></div>
+      <h2>A caderneta da família</h2>
+      <p>Pais e filhos com <b>a mesma caderneta</b> em vários telemóveis.</p>
+      <p>Num telemóvel vai a <b>Mais › Ativar</b>. Nos outros, lê o QR da família em <b>Trocar › Ler código</b>.</p>
+    </section>
+    <section class="slide">
+      <div class="art mini" style="font-size:34px">📲</div>
+      <h2>Põe no ecrã inicial</h2>
+      <p><b>iPhone:</b> no Safari, toca em Partilhar e em “Adicionar ao ecrã principal”.</p>
+      <p><b>Android:</b> no Chrome, menu ⋮ e “Instalar app”.</p>
+      <p>Funciona mesmo sem internet. Podes rever esta ajuda em <b>Mais › Como funciona</b>.</p>
+    </section>
+  </div>
+  <div class="intro-foot"><div class="dots" id="dots"></div><button id="introNext">Seguinte</button></div>
+</div>
 <div id="kp" class="hidden" role="group" aria-label="Teclado de números">
   <div class="kp-grid">
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="," class="op">,</button>
@@ -861,6 +931,26 @@ function renderAll() {
   if (ui.view === "more") { $("nm").value = S.name; $("bk").value = backupCode(); famRender(); }
 }
 renderAll();
+
+/* ---------- Página inicial (como funciona) ---------- */
+const INTRO_KEY = "aae-cromos-intro";
+const slidesEl = $("slides"), nSlides = slidesEl.children.length;
+$("dots").innerHTML = "<i></i>".repeat(nSlides);
+let slideI = 0;
+function introDots() {
+  slideI = Math.round(slidesEl.scrollLeft / slidesEl.clientWidth);
+  [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i === slideI));
+  $("introNext").textContent = slideI === nSlides - 1 ? "Começar" : "Seguinte";
+  $("introSkip").style.visibility = slideI === nSlides - 1 ? "hidden" : "visible";
+}
+slidesEl.addEventListener("scroll", () => requestAnimationFrame(introDots));
+function introShow() { kpClose(); $("intro").classList.remove("hidden"); slidesEl.scrollLeft = 0; introDots(); }
+function introHide() { $("intro").classList.add("hidden"); try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) {} }
+$("introNext").onclick = () => { if (slideI >= nSlides - 1) introHide(); else slidesEl.scrollTo({ left: (slideI + 1) * slidesEl.clientWidth, behavior: "smooth" }); };
+$("introSkip").onclick = introHide;
+$("introOpen").onclick = introShow;
+let introSeen = false; try { introSeen = !!localStorage.getItem(INTRO_KEY); } catch (e) {}
+if (!introSeen && !location.hash) introShow();
 
 /* Opened from someone's link (#t=...) */
 function checkHash() {
