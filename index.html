@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cromos AAE</title>
+<meta name="description" content="Caderneta de cromos do Voleibol da Associação Académica de Espinho: o que tenho, o que falta e trocas por QR code.">
+<meta name="theme-color" content="#231F20">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Cromos AAE">
+<style>
+:root{
+  --ink:#231F20; --mid:#696667; --soft:#B7B6B6; --line:#dcdbdb; --paper:#ffffff; --bg:#f3f3f3;
+  --ok:#1f7a3f; --radius:12px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* Header */
+header{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;padding:10px 16px 12px;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 14px,transparent 14px 28px)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:50px;height:auto}
+.brand h1{margin:0;font-size:18px;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+.brand small{display:block;font-size:11px;letter-spacing:.12em;color:var(--soft);font-weight:600}
+.prog{margin-top:10px;display:flex;align-items:center;gap:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.bar{flex:1;height:8px;background:#4a4647;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+
+main{padding:12px 16px calc(90px + var(--safe-b));max-width:720px;margin:0 auto}
+
+/* Bottom nav */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--ink);display:flex;padding-bottom:var(--safe-b)}
+nav button{flex:1;background:none;border:0;color:var(--soft);padding:9px 0 10px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:#fff}
+nav button.on svg{stroke:#fff}
+
+/* Cards / controls */
+.card{background:var(--paper);border-radius:var(--radius);padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.card h2{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+.muted{color:var(--mid);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.quick{display:flex;gap:8px}
+.quick input{flex:1;min-width:0;border:2px solid var(--ink);border-radius:10px;padding:10px 12px;font-size:17px;background:#fff}
+.btn{border:2px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.small{padding:6px 10px;font-size:14px}
+.btn.block{width:100%;display:block;text-align:center}
+.seg{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:8px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+.seg button.on{background:var(--ink);color:#fff}
+.chips{display:flex;gap:6px;margin:10px 0 2px;overflow-x:auto}
+.chip{border:1.5px solid var(--soft);background:#fff;border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* Album */
+.group{margin:14px 0 6px}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;width:100%;background:none;border:0;padding:6px 0;border-bottom:2px solid var(--ink);text-align:left}
+.ghead b{font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+.ghead span{font-size:13px;color:var(--mid);font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:8px}
+.ghead.done b::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:8px}
+.t{position:relative;aspect-ratio:1/1.15;border-radius:8px;border:1.5px dashed var(--soft);background:#fff;color:var(--mid);
+  font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;user-select:none;padding:0}
+.t.h{background:var(--ink);border:1.5px solid var(--ink);color:#fff}
+.t .d{position:absolute;top:-6px;right:-6px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:99px;font-size:11px;min-width:24px;height:20px;line-height:16px;padding:0 4px}
+.t.sel{outline:3px solid var(--ink);outline-offset:2px}
+.t.pop{animation:pop .18s}
+@keyframes pop{50%{transform:scale(.88)}}
+.empty{padding:30px 10px;text-align:center;color:var(--mid)}
+
+/* Dups list */
+.dl{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.dl .n{font-weight:800;font-size:18px;min-width:52px}
+.dl .g{flex:1;color:var(--mid);font-size:13px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:34px;height:34px;border-radius:8px;border:2px solid var(--ink);background:#fff;font-weight:800;font-size:18px;line-height:1}
+.step output{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Trade */
+.qr{background:#fff;border:2px solid var(--ink);border-radius:var(--radius);padding:12px;max-width:340px;margin:8px auto}
+.qr svg{width:100%;height:auto;display:block}
+.who{text-align:center;font-weight:800;font-size:18px;margin-top:4px}
+.cam{position:relative;background:#000;border-radius:var(--radius);overflow:hidden;aspect-ratio:1/1;max-width:420px;margin:8px auto}
+.cam video{width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;inset:14%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.res h3{margin:14px 0 6px;font-size:15px;display:flex;justify-content:space-between}
+.res .grid{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+.big{font-size:28px;font-weight:900}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.sum div{border:2px solid var(--ink);border-radius:10px;padding:10px 4px}
+.sum small{display:block;font-size:12px;color:var(--mid);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+label.f{display:block;font-size:13px;font-weight:700;margin:8px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+input.txt,textarea{width:100%;border:2px solid var(--ink);border-radius:10px;padding:10px 12px;background:#fff;font-size:16px}
+textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+ol.help{padding-left:20px;margin:6px 0}
+ol.help li{margin:4px 0}
+
+/* Toast */
+#toast{position:fixed;left:16px;right:16px;bottom:calc(76px + var(--safe-b));z-index:40;margin:0 auto;max-width:480px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+#toast.show{transform:none;opacity:1;pointer-events:auto}
+#toast button{background:none;border:1.5px solid #fff;color:#fff;border-radius:8px;padding:4px 10px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="logo.svg" alt="Associação Académica de Espinho">
+    <div><h1>Cromos AAE</h1><small>Voleibol · Académica de Espinho</small></div>
+  </div>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt">0/444</span></div>
+</header>
+
+<main>
+  <!-- CADERNETA -->
+  <section id="v-album">
+    <div class="card">
+      <div class="quick">
+        <input id="qin" inputmode="numeric" autocomplete="off" placeholder="Ex: 12 45 230-235" aria-label="Números dos cromos">
+        <button class="btn" id="qadd">Tenho</button>
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <span class="muted">Tocar num cromo:</span>
+        <div class="seg" id="mode"><button data-m="add" class="on">+ Juntar</button><button data-m="del">− Tirar</button></div>
+      </div>
+      <div class="chips" id="filters">
+        <button class="chip on" data-f="all">Todos</button>
+        <button class="chip" data-f="miss">Faltam <span id="cMiss"></span></button>
+        <button class="chip" data-f="have">Tenho <span id="cHave"></span></button>
+        <button class="chip" data-f="dup">Repetidos <span id="cDup"></span></button>
+      </div>
+    </div>
+    <div id="album"></div>
+  </section>
+
+  <!-- REPETIDOS -->
+  <section id="v-dups" class="hidden">
+    <div class="card">
+      <h2>Partilhar listas</h2>
+      <p class="muted" style="margin-top:0">Envia por WhatsApp o que te falta e o que tens para trocar.</p>
+      <div class="row"><button class="btn" id="shareTxt">Partilhar listas</button><button class="btn ghost" id="copyTxt">Copiar</button></div>
+    </div>
+    <div class="card">
+      <h2>Repetidos <span id="dupTotal" class="muted"></span></h2>
+      <div id="duplist"></div>
+    </div>
+  </section>
+
+  <!-- TROCAR -->
+  <section id="v-trade" class="hidden">
+    <div id="tradeHome">
+      <div class="card">
+        <h2>Trocar cara a cara</h2>
+        <p class="muted" style="margin-top:0">Um mostra o seu código, o outro lê-o com o botão abaixo. A app diz logo o que cada um pode dar ao outro.</p>
+        <button class="btn block" id="scanBtn">📷 Ler código de outra pessoa</button>
+      </div>
+      <div class="card">
+        <h2>O meu código</h2>
+        <div id="nameAsk" class="hidden">
+          <label class="f" for="nm2">O teu nome (aparece a quem ler o código)</label>
+          <div class="quick"><input id="nm2" class="txt" placeholder="Ex: Maria (Infantis)"><button class="btn" id="nm2ok">OK</button></div>
+        </div>
+        <div class="qr" id="myqr"></div>
+        <div class="who" id="myname"></div>
+        <p class="muted" style="text-align:center;margin:6px 0 0">O código atualiza sozinho sempre que marcas cromos.</p>
+        <div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost small" id="shareLink">Enviar o meu código por link</button></div>
+      </div>
+    </div>
+    <div id="scanner" class="hidden card">
+      <h2>Aponta para o código</h2>
+      <div class="cam"><video id="vid" playsinline muted></video><div class="frame"></div></div>
+      <p class="muted" id="camMsg" style="text-align:center"></p>
+      <button class="btn ghost block" id="scanStop">Cancelar</button>
+    </div>
+    <div id="result" class="hidden card res"></div>
+  </section>
+
+  <!-- MAIS -->
+  <section id="v-more" class="hidden">
+    <div class="card">
+      <h2>O meu nome</h2>
+      <div class="quick"><input id="nm" class="txt" placeholder="Ex: Maria (Infantis)"><button class="btn" id="nmok">Guardar</button></div>
+    </div>
+    <div class="card">
+      <h2>Instalar no telemóvel</h2>
+      <ol class="help">
+        <li><b>iPhone:</b> no Safari, toca em Partilhar e depois em “Adicionar ao ecrã principal”.</li>
+        <li><b>Android:</b> no Chrome, toca no menu ⋮ e depois em “Instalar app” ou “Adicionar ao ecrã principal”.</li>
+      </ol>
+      <p class="muted">A caderneta fica guardada neste telemóvel e funciona sem internet. Para trocar, usa sempre o botão “Ler código” dentro da app.</p>
+    </div>
+    <div class="card">
+      <h2>Cópia de segurança</h2>
+      <p class="muted" style="margin-top:0">Para mudar de telemóvel: copia o código, e no telemóvel novo cola-o e toca em Restaurar.</p>
+      <textarea id="bk" aria-label="Código de cópia de segurança"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn small" id="bkCopy">Copiar código</button><button class="btn ghost small" id="bkRestore">Restaurar</button></div>
+    </div>
+    <div class="card">
+      <h2>Apagar tudo</h2>
+      <p class="muted" style="margin-top:0">Volta a pôr a caderneta vazia.</p>
+      <button class="btn ghost small" id="reset">Apagar caderneta</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="album" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h3v4H8zM13 7h3v4h-3zM8 13h3v4H8zM13 13h3v4h-3z"/></svg>Caderneta</button>
+  <button data-v="dups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="13" height="14" rx="2"/><path d="M4 17V5a2 2 0 0 1 2-2h10"/></svg>Repetidos</button>
+  <button data-v="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trocar</button>
+  <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais</button>
+</nav>
+
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Anular</button></div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script>
+"use strict";
+const N = 444;
+const GROUPS = [
+  ["Staff",1,11],["Mochinhos e Minis A",12,70],["Minis B Femininos",71,115],["Minis B Masculinos",116,156],
+  ["Infantis Femininos",157,175],["Infantis Masculinos",176,198],["Iniciados Femininos",199,218],["Iniciados Masculinos",219,235],
+  ["Cadetes Femininos",236,252],["Cadetes Masculinos",253,269],["Juvenis Femininos (A e B)",270,303],["Juvenis Masculinos",304,318],
+  ["Juniores Femininos",319,334],["Juniores Masculinos",335,348],["Sub-21 Femininos",349,368],["Sub-21 Masculinos",369,383],
+  ["Seniores Femininos",384,400],["Seniores Masculinos",401,419],["Masters Femininos",420,433],["Masters Masculinos",434,444]
+];
+const groupOf = n => GROUPS.find(g => n >= g[1] && n <= g[2]);
+const KEY = "aae-cromos-v1";
+const $ = id => document.getElementById(id);
+
+/* ---------- State ---------- */
+let S = { c: new Array(N + 1).fill(0), name: "", closed: {} };
+let ui = { view: "album", mode: "add", filter: "all" };
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) { const o = JSON.parse(raw); if (Array.isArray(o.c) && o.c.length === N + 1) S = Object.assign(S, o); }
+} catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+const has = n => S.c[n] >= 1;
+const dupN = n => Math.max(0, S.c[n] - 1);
+function counts() {
+  let have = 0, dup = 0, dupK = 0;
+  for (let n = 1; n <= N; n++) { if (S.c[n]) have++; if (S.c[n] > 1) { dupK++; dup += S.c[n] - 1; } }
+  return { have, miss: N - have, dup, dupK };
+}
+
+/* ---------- Helpers ---------- */
+function parseNums(str) {
+  const out = new Set();
+  (str || "").split(/[^0-9\-]+/).forEach(tok => {
+    if (!tok) return;
+    const m = tok.match(/^(\d+)-(\d+)$/);
+    if (m) { let a = +m[1], b = +m[2]; if (a > b) [a, b] = [b, a]; for (let i = a; i <= b && i - a < 500; i++) if (i >= 1 && i <= N) out.add(i); }
+    else { const v = parseInt(tok, 10); if (v >= 1 && v <= N) out.add(v); }
+  });
+  return [...out].sort((a, b) => a - b);
+}
+function ranges(arr) {
+  const a = [...arr].sort((x, y) => x - y), out = [];
+  for (let i = 0; i < a.length; i++) {
+    let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++;
+    out.push(j - i >= 2 ? a[i] + "-" + a[j] : (j > i ? a[i] + ", " + a[j] : "" + a[i]));
+    i = j;
+  }
+  return out.join(", ");
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---------- Undo + toast ---------- */
+let undoSnap = null, toastT = null;
+function snapshot() { undoSnap = S.c.slice(); }
+function toast(msg, undo) {
+  $("toastMsg").textContent = msg;
+  $("toastUndo").classList.toggle("hidden", !undo);
+  $("toast").classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("show"), 3500);
+}
+$("toastUndo").onclick = () => { if (undoSnap) { S.c = undoSnap; undoSnap = null; save(); renderAll(); } $("toast").classList.remove("show"); };
+
+/* ---------- Header ---------- */
+function renderHead() {
+  const k = counts();
+  $("pbar").style.width = (k.have / N * 100).toFixed(1) + "%";
+  $("ptxt").textContent = k.have + "/" + N + " · " + Math.round(k.have / N * 100) + "%";
+  $("cMiss").textContent = k.miss; $("cHave").textContent = k.have; $("cDup").textContent = k.dupK;
+}
+
+/* ---------- Album ---------- */
+function tile(n, extraCls) {
+  const c = S.c[n];
+  return `<button class="t${c ? " h" : ""}${extraCls || ""}" data-n="${n}" aria-label="Cromo ${n}${c ? (c > 1 ? ", " + (c - 1) + " repetido(s)" : ", tenho") : ", falta"}">${n}${c > 1 ? `<span class="d">+${c - 1}</span>` : ""}</button>`;
+}
+function renderAlbum() {
+  const f = ui.filter;
+  const show = n => f === "all" || (f === "miss" && !S.c[n]) || (f === "have" && S.c[n]) || (f === "dup" && S.c[n] > 1);
+  let html = "";
+  GROUPS.forEach((g, gi) => {
+    const nums = []; let got = 0;
+    for (let n = g[1]; n <= g[2]; n++) { if (S.c[n]) got++; if (show(n)) nums.push(n); }
+    if (!nums.length) return;
+    const total = g[2] - g[1] + 1, closed = S.closed[gi] && f === "all";
+    html += `<div class="group"><button class="ghead${got === total ? " done" : ""}" data-g="${gi}" aria-expanded="${!closed}"><b>${esc(g[0])}</b><span>${g[1]}–${g[2]} · ${got}/${total} ${closed ? "▸" : "▾"}</span></button>`;
+    if (!closed) html += `<div class="grid">${nums.map(n => tile(n)).join("")}</div>`;
+    html += `</div>`;
+  });
+  $("album").innerHTML = html || `<div class="empty">${f === "miss" ? "Caderneta completa! 🏐" : f === "dup" ? "Ainda não tens repetidos." : "Ainda não marcaste cromos."}</div>`;
+}
+$("album").addEventListener("click", e => {
+  const gh = e.target.closest(".ghead");
+  if (gh) { const gi = gh.dataset.g; S.closed[gi] = !S.closed[gi]; save(); renderAlbum(); return; }
+  const t = e.target.closest(".t"); if (!t) return;
+  const n = +t.dataset.n; snapshot();
+  if (ui.mode === "add") S.c[n] = Math.min(S.c[n] + 1, 99); else S.c[n] = Math.max(S.c[n] - 1, 0);
+  save();
+  const c = S.c[n];
+  toast(`Nº ${n}: ${c === 0 ? "falta" : c === 1 ? "tenho" : (c - 1) + " repetido" + (c > 2 ? "s" : "")}`, true);
+  renderHead();
+  if (ui.filter === "all") { t.outerHTML = tile(n, " pop"); updateGroupHead(n); } else renderAlbum();
+  if (navigator.vibrate) navigator.vibrate(10);
+});
+function updateGroupHead(n) {
+  const gi = GROUPS.indexOf(groupOf(n)), g = GROUPS[gi];
+  let got = 0; for (let i = g[1]; i <= g[2]; i++) if (S.c[i]) got++;
+  const h = document.querySelector(`.ghead[data-g="${gi}"]`); if (!h) return;
+  const total = g[2] - g[1] + 1;
+  h.classList.toggle("done", got === total);
+  h.querySelector("span").textContent = `${g[1]}–${g[2]} · ${got}/${total} ▾`;
+}
+function quickAdd() {
+  const nums = parseNums($("qin").value);
+  if (!nums.length) { toast("Escreve números entre 1 e 444, ex: 12 45 230-235"); return; }
+  snapshot();
+  nums.forEach(n => { S.c[n] = Math.min(S.c[n] + 1, 99); });
+  save(); $("qin").value = ""; renderAll();
+  toast(`${nums.length} cromo${nums.length > 1 ? "s" : ""} adicionado${nums.length > 1 ? "s" : ""}`, true);
+}
+$("qadd").onclick = quickAdd;
+$("qin").addEventListener("keydown", e => { if (e.key === "Enter") quickAdd(); });
+$("mode").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  ui.mode = b.dataset.m; [...$("mode").children].forEach(x => x.classList.toggle("on", x === b));
+});
+$("filters").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  ui.filter = b.dataset.f; [...$("filters").children].forEach(x => x.classList.toggle("on", x === b)); renderAlbum();
+});
+
+/* ---------- Dups ---------- */
+function renderDups() {
+  const k = counts();
+  $("dupTotal").textContent = k.dup ? `(${k.dup} em ${k.dupK} números)` : "";
+  let html = "";
+  for (let n = 1; n <= N; n++) if (S.c[n] > 1) {
+    html += `<div class="dl"><span class="n">${n}</span><span class="g">${esc(groupOf(n)[0])}</span>
+      <span class="step"><button data-n="${n}" data-d="-1" aria-label="Menos um">−</button><output>${S.c[n] - 1}</output><button data-n="${n}" data-d="1" aria-label="Mais um">+</button></span></div>`;
+  }
+  $("duplist").innerHTML = html || `<div class="empty">Ainda não tens repetidos. Na caderneta, toca de novo num cromo que já tens para o marcar como repetido.</div>`;
+}
+$("duplist").addEventListener("click", e => {
+  const b = e.target.closest("button[data-n]"); if (!b) return;
+  const n = +b.dataset.n; snapshot();
+  S.c[n] = Math.max(1, Math.min(99, S.c[n] + +b.dataset.d)); save(); renderHead(); renderDups();
+});
+function listText() {
+  const miss = [], dup = [];
+  for (let n = 1; n <= N; n++) { if (!S.c[n]) miss.push(n); else if (S.c[n] > 1) dup.push(n); }
+  return `Cromos AAE Voleibol${S.name ? " · " + S.name : ""}\n\nFaltam-me (${miss.length}): ${ranges(miss) || "nenhum 🎉"}\n\nTenho para trocar (${dup.length}): ${ranges(dup) || "nenhum"}`;
+}
+async function copy(txt, msg) {
+  try { await navigator.clipboard.writeText(txt); toast(msg || "Copiado"); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(msg || "Copiado"); } catch (_) { toast("Não foi possível copiar"); } ta.remove(); }
+}
+async function share(txt, url) {
+  if (navigator.share) { try { await navigator.share(url ? { text: txt, url } : { text: txt }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  copy(url ? txt + "\n" + url : txt, "Copiado. Cola no WhatsApp.");
+}
+$("shareTxt").onclick = () => share(listText());
+$("copyTxt").onclick = () => copy(listText(), "Listas copiadas");
+
+/* ---------- Encoding for QR ---------- */
+function packBits(pred) {
+  const b = new Uint8Array(Math.ceil(N / 8));
+  for (let n = 1; n <= N; n++) if (pred(n)) b[(n - 1) >> 3] |= 1 << ((n - 1) & 7);
+  return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function unpackBits(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+  const bin = atob(s), set = new Set();
+  for (let i = 0; i < N; i++) if ((bin.charCodeAt(i >> 3) || 0) & (1 << (i & 7))) set.add(i + 1);
+  return set;
+}
+function myPayload() {
+  return "1." + packBits(n => S.c[n] >= 1) + "." + packBits(n => S.c[n] >= 2) + "." + encodeURIComponent((S.name || "").slice(0, 24));
+}
+function baseUrl() { return location.href.split("#")[0].split("?")[0]; }
+function myLink() { return baseUrl() + "#t=" + myPayload(); }
+function decodePayload(text) {
+  if (!text) return null;
+  let p = text; const i = text.indexOf("#t="); if (i >= 0) p = text.slice(i + 3);
+  const parts = p.split(".");
+  if (parts[0] !== "1" || parts.length < 3) return null;
+  try {
+    return { have: unpackBits(parts[1]), dup: unpackBits(parts[2]), name: decodeURIComponent(parts.slice(3).join(".")) || "Outra pessoa" };
+  } catch (e) { return null; }
+}
+
+/* ---------- Trade view ---------- */
+function renderTrade() {
+  $("nameAsk").classList.toggle("hidden", !!S.name);
+  $("myname").textContent = S.name || "";
+  try {
+    const qr = qrcode(0, "M"); qr.addData(myLink()); qr.make();
+    $("myqr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: "O meu código de troca" });
+  } catch (e) { $("myqr").textContent = "Erro a gerar o código."; }
+}
+function setName(v) { S.name = v.trim().slice(0, 24); save(); $("nm").value = S.name; renderTrade(); toast("Nome guardado"); }
+$("nm2ok").onclick = () => setName($("nm2").value);
+$("nmok").onclick = () => setName($("nm").value);
+$("shareLink").onclick = () => share(`O meu código de troca de cromos AAE${S.name ? " (" + S.name + ")" : ""}. Abre para ver o que podemos trocar:`, myLink());
+
+let tradeSel = null, tradeOther = null;
+function showResult(o) {
+  tradeOther = o;
+  const give = [], get = [];
+  for (let n = 1; n <= N; n++) {
+    if (S.c[n] >= 2 && !o.have.has(n)) give.push(n);
+    if (o.dup.has(n) && !S.c[n]) get.push(n);
+  }
+  tradeSel = { give: new Set(give), get: new Set(get) };
+  const mine = counts().have;
+  const k = Math.min(give.length, get.length);
+  $("tradeHome").classList.add("hidden"); $("scanner").classList.add("hidden");
+  const r = $("result"); r.classList.remove("hidden");
+  r.innerHTML = `
+    <h2>Troca com ${esc(o.name)}</h2>
+    ${mine === 0 ? `<p class="muted">Ainda não marcaste cromos neste telemóvel, por isso tudo o que ${esc(o.name)} tem repetido aparece como útil para ti.</p>` : ""}
+    <div class="sum"><div><small>Tu dás</small><span class="big">${give.length}</span></div><div><small>Tu recebes</small><span class="big">${get.length}</span></div></div>
+    ${give.length && get.length ? `<p class="muted" style="text-align:center">Troca justa: ${k} por ${k}. Toca nos números para escolher.</p>` : ""}
+    <h3><span>Tu dás a ${esc(o.name)}</span><span class="muted">os teus repetidos que lhe faltam</span></h3>
+    <div class="grid" id="rGive">${give.map(n => `<button class="t h sel" data-n="${n}">${n}</button>`).join("") || `<span class="muted">Nada para dar.</span>`}</div>
+    <h3><span>Tu recebes</span><span class="muted">repetidos dele/dela que te faltam</span></h3>
+    <div class="grid" id="rGet">${get.map(n => `<button class="t h sel" data-n="${n}">${n}</button>`).join("") || `<span class="muted">Nada para receber.</span>`}</div>
+    <div class="row" style="margin-top:16px">
+      ${give.length || get.length ? `<button class="btn" id="rApply">Registar troca</button>` : ""}
+      <button class="btn ghost" id="rBack">Voltar</button>
+    </div>
+    <p class="muted" style="margin-bottom:0">Ao registar, os cromos que dás saem dos teus repetidos e os que recebes entram na tua caderneta. A outra pessoa regista no telemóvel dela.</p>`;
+  const toggle = (id, set) => $(id).addEventListener("click", e => {
+    const t = e.target.closest(".t"); if (!t) return; const n = +t.dataset.n;
+    if (set.has(n)) { set.delete(n); t.classList.remove("sel", "h"); } else { set.add(n); t.classList.add("sel", "h"); }
+  });
+  toggle("rGive", tradeSel.give); toggle("rGet", tradeSel.get);
+  $("rBack").onclick = closeResult;
+  const ap = $("rApply");
+  if (ap) ap.onclick = () => {
+    snapshot();
+    tradeSel.give.forEach(n => { if (S.c[n] >= 2) S.c[n]--; });
+    tradeSel.get.forEach(n => { S.c[n] = Math.max(1, S.c[n] + 1); });
+    save(); const a = tradeSel.give.size, b = tradeSel.get.size;
+    closeResult(); renderAll(); toast(`Troca registada: deste ${a}, recebeste ${b}`, true);
+  };
+  window.scrollTo(0, 0);
+}
+function closeResult() {
+  $("result").classList.add("hidden"); $("tradeHome").classList.remove("hidden");
+  if (location.hash) history.replaceState(null, "", baseUrl());
+  renderTrade();
+}
+
+/* ---------- Scanner ---------- */
+let stream = null, scanning = false, detector = null;
+async function startScan() {
+  $("tradeHome").classList.add("hidden"); $("result").classList.add("hidden"); $("scanner").classList.remove("hidden");
+  $("camMsg").textContent = "A abrir a câmara…";
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+  } catch (e) {
+    $("camMsg").textContent = "Não foi possível abrir a câmara. Verifica a permissão da câmara para esta app nas definições do telemóvel.";
+    return;
+  }
+  const v = $("vid"); v.srcObject = stream; await v.play().catch(() => {});
+  $("camMsg").textContent = "Aponta para o código da outra pessoa.";
+  if ("BarcodeDetector" in window) { try { detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) { detector = null; } }
+  scanning = true; loop();
+}
+const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+async function loop() {
+  if (!scanning) return;
+  const v = $("vid");
+  if (v.readyState >= 2 && v.videoWidth) {
+    let text = null;
+    try {
+      if (detector) { const r = await detector.detect(v); if (r.length) text = r[0].rawValue; }
+      else {
+        const w = 480, h = Math.round(v.videoHeight * w / v.videoWidth);
+        cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
+        const c = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+        if (c) text = c.data;
+      }
+    } catch (e) {}
+    if (text) {
+      const o = decodePayload(text);
+      if (o) { stopScan(); if (navigator.vibrate) navigator.vibrate(60); showResult(o); return; }
+      $("camMsg").textContent = "Este código não é de uma caderneta AAE.";
+    }
+  }
+  setTimeout(loop, 120);
+}
+function stopScan() {
+  scanning = false;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $("scanner").classList.add("hidden");
+}
+$("scanBtn").onclick = startScan;
+$("scanStop").onclick = () => { stopScan(); $("tradeHome").classList.remove("hidden"); };
+
+/* ---------- More ---------- */
+function backupCode() { return "AAEB1." + btoa(JSON.stringify({ c: S.c, name: S.name })); }
+$("bkCopy").onclick = () => copy(backupCode(), "Código copiado");
+$("bkRestore").onclick = () => {
+  const v = $("bk").value.trim();
+  try {
+    if (!v.startsWith("AAEB1.")) throw 0;
+    const o = JSON.parse(atob(v.slice(6)));
+    if (!Array.isArray(o.c) || o.c.length !== N + 1) throw 0;
+    snapshot(); S.c = o.c.map(x => Math.max(0, Math.min(99, x | 0))); S.name = (o.name || "").slice(0, 24);
+    save(); renderAll(); toast("Caderneta restaurada", true);
+  } catch (e) { toast("Código inválido"); }
+};
+$("reset").onclick = () => {
+  snapshot(); S.c = new Array(N + 1).fill(0); save(); renderAll(); toast("Caderneta apagada", true);
+};
+
+/* ---------- Navigation ---------- */
+function go(v) {
+  if (v !== "trade") stopScan();
+  ui.view = v;
+  ["album", "dups", "trade", "more"].forEach(x => $("v-" + x).classList.toggle("hidden", x !== v));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  if (v === "dups") renderDups();
+  if (v === "trade") { if ($("result").classList.contains("hidden")) { $("tradeHome").classList.remove("hidden"); renderTrade(); } }
+  if (v === "more") { $("nm").value = S.name; $("bk").value = backupCode(); }
+  window.scrollTo(0, 0);
+}
+document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.v); });
+
+function renderAll() {
+  renderHead(); renderAlbum();
+  if (ui.view === "dups") renderDups();
+  if (ui.view === "trade" && $("result").classList.contains("hidden")) renderTrade();
+  if (ui.view === "more") { $("nm").value = S.name; $("bk").value = backupCode(); }
+}
+renderAll();
+
+/* Opened from someone's link (#t=...) */
+function checkHash() {
+  if (location.hash.startsWith("#t=")) { const o = decodePayload(location.hash); if (o) { go("trade"); showResult(o); } }
+}
+checkHash();
+window.addEventListener("hashchange", checkHash);
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
