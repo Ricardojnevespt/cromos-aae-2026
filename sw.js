@@ -1,4 +1,4 @@
-const CACHE = "aae-cromos-v12";
+const CACHE = "aae-cromos-v13";
 const FILES = ["./", "index.html", "logo.svg", "manifest.webmanifest", "icon-192.png", "icon-512.png", "vendor/qrcode.js", "vendor/jsQR.js", "config.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

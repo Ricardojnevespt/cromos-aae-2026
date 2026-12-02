@@ -84,6 +84,24 @@ nav button.on svg{stroke:#fff}
 .form{border:2px dashed var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px}
 .t.pop{animation:pop .18s}
 @keyframes pop{50%{transform:scale(.88)}}
+.t{-webkit-touch-callout:none;-webkit-user-select:none;transition:transform .12s}
+.t.hold{transform:scale(.84);transition:transform .45s cubic-bezier(.3,0,.6,1)}
+.t.hold::before{content:"−";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:7px;background:rgba(35,31,32,.55);color:#fff;font-size:26px;opacity:0;animation:holdin .45s forwards}
+@keyframes holdin{60%{opacity:0}to{opacity:1}}
+.t.out{animation:out .35s}
+@keyframes out{0%{transform:scale(.8)}35%{transform:scale(1.08) rotate(-4deg)}65%{transform:scale(.96) rotate(3deg)}to{transform:none}}
+.tip{margin:8px 0 0;font-size:12.5px;color:var(--mid)}
+#v-album{padding-bottom:60px}
+/* Barra flutuante Juntar/Tirar */
+#mfloat{position:fixed;left:50%;bottom:calc(74px + var(--safe-b));z-index:35;transform:translate(-50%,24px);opacity:0;pointer-events:none;
+  transition:transform .22s,opacity .22s;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.28);border-radius:99px;min-width:220px}
+#mfloat button{padding:10px 18px;font-size:15px}
+#mfloat button.on[data-m="del"]{background:#b3261e}
+.seg button.on[data-m="del"]{background:#b3261e}
+#mode:has(button.on[data-m="del"]),#mfloat:has(button.on[data-m="del"]){border-color:#b3261e}
+body.mfl #mfloat{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+body.mfl #toast{bottom:calc(130px + var(--safe-b))}
+body.kp-open #mfloat{display:none}
 .empty{padding:30px 10px;text-align:center;color:var(--mid)}
 
 /* Dups list */
@@ -186,6 +204,7 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
         <span class="muted">Tocar num cromo:</span>
         <div class="seg" id="mode"><button data-m="add" class="on">+ Juntar</button><button data-m="del">− Tirar</button></div>
       </div>
+      <p class="tip">Dica: para tirar um cromo, carrega nele sem largar.</p>
       <div class="chips" id="filters">
         <button class="chip on" data-f="all">Todos</button>
         <button class="chip" data-f="miss">Faltam <span id="cMiss"></span></button>
@@ -315,6 +334,8 @@ input.kpi.kp-target{box-shadow:0 0 0 3px rgba(35,31,32,.25)}
     </div>
   </section>
 </main>
+
+<div id="mfloat" class="seg" aria-label="Tocar num cromo"><button data-m="add" class="on">+ Juntar</button><button data-m="del">− Tirar</button></div>
 
 <nav>
   <button data-v="album" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h3v4H8zM13 7h3v4h-3zM8 13h3v4H8zM13 13h3v4h-3z"/></svg>Caderneta</button>
@@ -531,17 +552,42 @@ function renderAlbum() {
   });
   $("album").innerHTML = html || `<div class="empty">${f === "miss" ? "Caderneta completa! 🏐" : f === "dup" ? "Ainda não tens repetidos." : "Ainda não marcaste cromos."}</div>`;
 }
+function tapTile(t, add, anim) {
+  const n = +t.dataset.n;
+  if (!add && !S.c[n]) { toast(`Nº ${n}: ainda não o tens`); return; }
+  snapshot();
+  if (add) S.c[n] = Math.min(S.c[n] + 1, 99); else S.c[n] = Math.max(S.c[n] - 1, 0);
+  save();
+  const c = S.c[n];
+  toast(`${add ? "" : "Tirado · "}Nº ${n}: ${c === 0 ? "falta" : c === 1 ? "tenho" : (c - 1) + " repetido" + (c > 2 ? "s" : "")}`, true);
+  renderHead();
+  if (ui.filter === "all") { t.outerHTML = tile(n, anim); updateGroupHead(n); } else renderAlbum();
+}
+/* Carregar sem largar num cromo = tirar um. Não interfere com o toque normal nem com o scroll. */
+const LP = { t: null, timer: 0, x: 0, y: 0, fired: false };
+function lpCancel() { clearTimeout(LP.timer); if (LP.t) LP.t.classList.remove("hold"); LP.t = null; }
+$("album").addEventListener("pointerdown", e => {
+  LP.fired = false;
+  const t = e.target.closest(".t"); if (!t || (e.pointerType === "mouse" && e.button !== 0)) return;
+  lpCancel(); LP.t = t; LP.x = e.clientX; LP.y = e.clientY;
+  LP.timer = setTimeout(() => { if (LP.t !== t) return; t.classList.add("hold");
+    LP.timer = setTimeout(() => {
+      if (LP.t !== t) return; LP.t = null; LP.fired = true;
+      if (navigator.vibrate) navigator.vibrate([25, 40, 25]);
+      tapTile(t, false, " out");
+    }, 450);
+  }, 120);
+});
+$("album").addEventListener("pointermove", e => { if (LP.t && Math.hypot(e.clientX - LP.x, e.clientY - LP.y) > 10) lpCancel(); });
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("album").addEventListener(ev, lpCancel));
+window.addEventListener("scroll", () => { if (LP.t) lpCancel(); }, { passive: true });
+$("album").addEventListener("contextmenu", e => { if (e.target.closest(".t")) e.preventDefault(); });
 $("album").addEventListener("click", e => {
   const gh = e.target.closest(".ghead");
   if (gh) { const gi = gh.dataset.g; S.closed[gi] = !S.closed[gi]; save(); renderAlbum(); return; }
   const t = e.target.closest(".t"); if (!t) return;
-  const n = +t.dataset.n; snapshot();
-  if (ui.mode === "add") S.c[n] = Math.min(S.c[n] + 1, 99); else S.c[n] = Math.max(S.c[n] - 1, 0);
-  save();
-  const c = S.c[n];
-  toast(`Nº ${n}: ${c === 0 ? "falta" : c === 1 ? "tenho" : (c - 1) + " repetido" + (c > 2 ? "s" : "")}`, true);
-  renderHead();
-  if (ui.filter === "all") { t.outerHTML = tile(n, " pop"); updateGroupHead(n); } else renderAlbum();
+  if (LP.fired) { LP.fired = false; return; }
+  tapTile(t, ui.mode === "add", " pop");
   if (navigator.vibrate) navigator.vibrate(10);
 });
 function updateGroupHead(n) {
@@ -599,10 +645,23 @@ $("kp").addEventListener("click", e => {
   el.value = v;
   if (navigator.vibrate) navigator.vibrate(5);
 });
-$("mode").addEventListener("click", e => {
+function setMode(m) {
+  ui.mode = m;
+  ["mode", "mfloat"].forEach(id => [...$(id).children].forEach(x => x.classList.toggle("on", x.dataset.m === m)));
+}
+["mode", "mfloat"].forEach(id => $(id).addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  ui.mode = b.dataset.m; [...$("mode").children].forEach(x => x.classList.toggle("on", x === b));
-});
+  setMode(b.dataset.m); if (navigator.vibrate) navigator.vibrate(8);
+}));
+/* Mostra a barra flutuante quando o Juntar/Tirar do topo sai do ecrã. */
+let mflRaf = 0;
+function mflCheck() {
+  mflRaf = 0;
+  const r = $("mode").getBoundingClientRect(), hb = document.querySelector("header").getBoundingClientRect().bottom;
+  document.body.classList.toggle("mfl", ui.view === "album" && r.bottom < hb + 4);
+}
+window.addEventListener("scroll", () => { if (!mflRaf) mflRaf = requestAnimationFrame(mflCheck); }, { passive: true });
+window.addEventListener("resize", mflCheck);
 $("filters").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return;
   ui.filter = b.dataset.f; [...$("filters").children].forEach(x => x.classList.toggle("on", x === b)); renderAlbum();
@@ -1083,7 +1142,7 @@ function go(v) {
   if (v === "dups") renderDups();
   if (v === "trade") { if ($("result").classList.contains("hidden")) { $("tradeHome").classList.remove("hidden"); renderTrade(); } }
   if (v === "more") { $("nm").value = S.name; $("bk").value = backupCode(); famRender(); }
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); mflCheck();
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.v); });
 
