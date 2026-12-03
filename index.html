@@ -562,6 +562,7 @@ function tapTile(t, add, anim) {
   toast(`${add ? "" : "Tirado · "}Nº ${n}: ${c === 0 ? "falta" : c === 1 ? "tenho" : (c - 1) + " repetido" + (c > 2 ? "s" : "")}`, true);
   renderHead();
   if (ui.filter === "all") { t.outerHTML = tile(n, anim); updateGroupHead(n); } else renderAlbum();
+  if (!S.name) setTimeout(askNameIfMissing, 1500);
 }
 /* Carregar sem largar num cromo = tirar um. Não interfere com o toque normal nem com o scroll. */
 const LP = { t: null, timer: 0, x: 0, y: 0, fired: false };
@@ -603,7 +604,7 @@ function quickAdd() {
   if (!nums.length) { toast("Escreve números entre 1 e 444, ex: 12 45 230-235"); return; }
   snapshot();
   nums.forEach(n => { S.c[n] = Math.min(S.c[n] + 1, 99); });
-  save(); $("qin").value = ""; renderAll();
+  save(); $("qin").value = ""; renderAll(); if (!S.name) setTimeout(askNameIfMissing, 1500);
   toast(`${nums.length} cromo${nums.length > 1 ? "s" : ""} adicionado${nums.length > 1 ? "s" : ""}`, true);
 }
 $("qadd").onclick = quickAdd;
@@ -774,7 +775,7 @@ function renderTrade() {
     $("myqr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: "O meu código de troca" });
   } catch (e) { $("myqr").textContent = "Erro a gerar o código."; }
 }
-function setName(v) { S.name = v.trim().slice(0, 24); save(); $("nm").value = S.name; renderTrade(); toast("Nome guardado"); }
+function setName(v) { if (!v.trim()) { toast("Escreve o nome do atleta."); $("nm").value = S.name; return; } S.name = v.trim().slice(0, 24); save(); $("nm").value = S.name; renderTrade(); toast("Nome guardado"); }
 $("nm2ok").onclick = () => setName($("nm2").value);
 $("nmok").onclick = () => setName($("nm").value);
 $("shareLink").onclick = () => share(`O meu código de troca de cromos AAE${S.name ? " (" + S.name + ")" : ""}. Abre para ver o que podemos trocar:`, myLink());
@@ -1187,6 +1188,12 @@ $("introNext").onclick = () => {
 };
 $("introSkip").onclick = () => { if (S.name) introHide(); else introGoLast(); };
 $("introOpen").onclick = () => introShow(false);
+/* Uma caderneta com cromos tem sempre de ter nome (ex.: quem entrou por um link de troca e saltou o início). */
+function askNameIfMissing() {
+  if (S.name || !$("intro").classList.contains("hidden") || scanning || counts().have === 0) return;
+  introShow(true, "stNewP");
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(askNameIfMissing, 1200); });
 let introSeen = false; try { introSeen = !!localStorage.getItem(INTRO_KEY); } catch (e) {}
 if (!location.hash) { if (!introSeen) introShow(false); else if (!S.name) introShow(true); }
 
